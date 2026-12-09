@@ -1,5 +1,5 @@
 import * as NetService from "@t3tools/shared/Net";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -14,7 +14,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -32,7 +32,7 @@ import * as DesktopBackendPool from "./DesktopBackendPool.ts";
 import type { DesktopBackendStartConfig } from "./DesktopBackendManager.ts";
 
 // These backends use synthetic PIDs; never spawn the native recovery worker against them.
-vi.mock("./DesktopBackendRecoveryProcess.ts", () => ({
+rs.mock("./DesktopBackendRecoveryProcess.ts", () => ({
   make: () => ({ track: async () => undefined }),
 }));
 

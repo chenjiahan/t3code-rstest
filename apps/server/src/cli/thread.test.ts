@@ -1,9 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Junction fixtures work without symlink privileges on Windows.
+
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import { AuthSessionId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
@@ -19,37 +20,35 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
-import * as McpBridge from "../mcp/AcpMcpStdioBridge.ts";
-import {
-  makePersistedServerRuntimeState,
-  persistServerRuntimeState,
-} from "../serverRuntimeState.ts";
-import {
-  launchModelSelection,
-  readLatestMessages,
-  resolveProject,
-  threadCommand,
-  type ThreadTools,
-  waitForRun,
-} from "./thread.ts";
+import type { ThreadTools } from "./thread.ts";
 
-vi.mock("../auth/EnvironmentAuth.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../auth/EnvironmentAuth.ts")>();
+const actualEnvironmentAuth = await rs.importActual<typeof import("../auth/EnvironmentAuth.ts")>(
+  "../auth/EnvironmentAuth.ts",
+);
+rs.doMock("../auth/EnvironmentAuth.ts", () => {
+  const actual = actualEnvironmentAuth;
   return {
     ...actual,
-    layerRuntime: Layer.mock(actual.EnvironmentAuth)({
-      issueMcpClientSession: () =>
-        Effect.map(DateTime.now, (expiresAt) => ({
-          sessionId: AuthSessionId.make("test-session"),
-          token: "synthetic-token",
-          expiresAt,
-        })),
-      revokeSession: () => Effect.succeed(true),
-    }),
+    get layerRuntime() {
+      return Layer.mock(actual.EnvironmentAuth)({
+        issueMcpClientSession: () =>
+          Effect.map(DateTime.now, (expiresAt) => ({
+            sessionId: AuthSessionId.make("test-session"),
+            token: "synthetic-token",
+            expiresAt,
+          })),
+        revokeSession: () => Effect.succeed(true),
+      });
+    },
   };
 });
+const McpBridge = await import("../mcp/AcpMcpStdioBridge.ts");
+const { makePersistedServerRuntimeState, persistServerRuntimeState } =
+  await import("../serverRuntimeState.ts");
+const { launchModelSelection, readLatestMessages, resolveProject, threadCommand, waitForRun } =
+  await import("./thread.ts");
 
 const threadId = ThreadId.make("thread-1");
 const runId = RunId.make("run-1");
@@ -96,7 +95,7 @@ it.effect("list includes delegated threads across pages and still leaves out sub
       delegatedFrom: { environmentId: "env-1", threadId: "remote", title: "Remote" },
     };
     const subagent = { ...item("child"), parentThreadId: "root", relationshipToParent: "subagent" };
-    using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
+    using _session = rs.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
         call: (tool, args) => {
           if (tool === "t3_project_list")
@@ -209,7 +208,7 @@ it.effect(
           port: 3_773,
         }),
       });
-      using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
+      using _session = rs.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
         Effect.succeed({
           call: (tool, args) => {
             switch (tool) {
@@ -641,8 +640,8 @@ it.live("resolves a path inside a git worktree of the project's repository to th
     assert.deepStrictEqual(yield* resolveFrom([sample, featureProject], featureWorktree), sample);
 
     // An inherited relative GIT_DIR resolves against Git's cwd, where no repository is.
-    vi.stubEnv("GIT_DIR", ".git");
-    yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
+    rs.stubEnv("GIT_DIR", ".git");
+    yield* Effect.addFinalizer(() => Effect.sync(() => rs.unstubAllEnvs()));
     assert.deepStrictEqual(yield* resolveFrom([sample], path.join(worktree, "pkg")), sample);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

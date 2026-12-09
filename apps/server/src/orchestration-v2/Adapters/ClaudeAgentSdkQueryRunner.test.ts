@@ -6,7 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import { ProviderSessionId, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -17,7 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { AgentScope } from "@t3tools/shared/AgentScope";
@@ -33,7 +33,7 @@ import {
   spawnClaudeProcessGroup,
 } from "./ClaudeAdapterV2.ts";
 
-vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
+rs.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
 
 const FORK_SESSION_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -84,7 +84,7 @@ it.effect("forks a session stored under the instance's own CLAUDE_CONFIG_DIR", (
       });
       const projectDir = yield* writeClaudeSession(configDir);
       const hostConfigDir = (yield* HostProcess.Environment).CLAUDE_CONFIG_DIR;
-      const inProcessFork = vi.spyOn(ClaudeSdk, "forkSession");
+      const inProcessFork = rs.spyOn(ClaudeSdk, "forkSession");
       yield* Effect.addFinalizer(() => Effect.sync(() => inProcessFork.mockRestore()));
 
       const runner = yield* ClaudeAgentSdkQueryRunner;
@@ -156,9 +156,9 @@ it.effect("resumes a session whose history exceeds the status-probe output limit
         content: "x".repeat(9 * 1024 * 1024),
       }),
     ]);
-    const querySpy = vi
+    const querySpy = rs
       .spyOn(ClaudeSdk, "query")
-      .mockImplementation(() => ({ close: vi.fn() }) as unknown as ClaudeSdk.Query);
+      .mockImplementation(() => ({ close: rs.fn() }) as unknown as ClaudeSdk.Query);
     yield* Effect.addFinalizer(() => Effect.sync(() => querySpy.mockRestore()));
     const runner = yield* ClaudeAgentSdkQueryRunner;
     const { mcpServers: _mcpServers, ...options } = resumedMcpQueryInput.options;
@@ -179,18 +179,18 @@ it.effect("reopens a stalled MCP registration before delivering the resumed prom
     const disposalStarted = Promise.withResolvers<void>();
     const finishDisposal = Promise.withResolvers<void>();
     const prompts: AsyncIterable<ClaudeSdk.SDKUserMessage>[] = [];
-    const firstClose = vi.fn();
-    const secondClose = vi.fn();
-    const firstRegistration = vi.fn(() => {
+    const firstClose = rs.fn();
+    const secondClose = rs.fn();
+    const firstRegistration = rs.fn(() => {
       registrationStarted.resolve();
       return new Promise<ClaudeSdk.McpSetServersResult>(() => {});
     });
-    const secondRegistration = vi.fn(async () => ({
+    const secondRegistration = rs.fn(async () => ({
       added: ["t3-code"],
       removed: [],
       errors: {},
     }));
-    const querySpy = vi.spyOn(ClaudeSdk, "query").mockImplementation(({ prompt }) => {
+    const querySpy = rs.spyOn(ClaudeSdk, "query").mockImplementation(({ prompt }) => {
       assert.notTypeOf(prompt, "string");
       if (typeof prompt === "string") throw new Error("Expected streaming input");
       prompts.push(prompt);
@@ -244,10 +244,10 @@ it.effect.each([
 ])("reads Claude's permission rules only when no settings file was skipped: $case", (testCase) =>
   Effect.gen(function* () {
     const rules = [{ behavior: "deny" as const, rule: "mcp__probe__redeploy" }];
-    const querySpy = vi.spyOn(ClaudeSdk, "query").mockImplementation(
+    const querySpy = rs.spyOn(ClaudeSdk, "query").mockImplementation(
       () =>
         ({
-          close: vi.fn(),
+          close: rs.fn(),
           request: async () => ({
             response:
               "response" in testCase
@@ -273,7 +273,7 @@ it.effect.each([["times out a CLI that never boots", "5 minutes", false]] as con
     Effect.gen(function* () {
       const attempts = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
       const booted = Promise.withResolvers<void>();
-      const querySpy = vi.spyOn(ClaudeSdk, "query").mockImplementation(() => {
+      const querySpy = rs.spyOn(ClaudeSdk, "query").mockImplementation(() => {
         const waiting = attempts[querySpy.mock.calls.length - 1]!;
         return {
           initializationResult: () => {
@@ -286,7 +286,7 @@ it.effect.each([["times out a CLI that never boots", "5 minutes", false]] as con
             await booted.promise;
             return { added: ["t3-code"], removed: [], errors: {} };
           },
-          close: vi.fn(),
+          close: rs.fn(),
           [Symbol.asyncDispose]: async () => {},
         } as unknown as ClaudeSdk.Query;
       });

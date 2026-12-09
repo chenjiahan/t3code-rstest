@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off
 import * as NodeChildProcess from "node:child_process";
 
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { signalProcessGroup } from "./processGroup.ts";

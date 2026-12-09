@@ -1,12 +1,13 @@
 import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
-const server = vi.hoisted(() => ({
+const server = rs.hoisted(() => ({
   settings: null as unknown as import("effect/reactivity").Atom.Writable<ServerSettings>,
 }));
-vi.mock(import("../state/server"), async () => {
-  const { Atom } = await import("effect/reactivity");
-  const { DEFAULT_SERVER_SETTINGS } = await import("@t3tools/contracts");
+rs.mock(import("../state/server"), () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const { DEFAULT_SERVER_SETTINGS } =
+    require("@t3tools/contracts") as typeof import("@t3tools/contracts");
   server.settings = Atom.make<ServerSettings>(DEFAULT_SERVER_SETTINGS);
   const nightfall = {
     id: "nightfall",
@@ -20,8 +21,8 @@ vi.mock(import("../state/server"), async () => {
     themeServerEnvironmentThemesAtom: Atom.make([nightfall]),
   } as never;
 });
-vi.mock(import("../state/primaryEnvironment"), async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock(import("../state/primaryEnvironment"), () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { localEnvironmentIdAtom: Atom.make("env-1") } as never;
 });
 
@@ -54,7 +55,7 @@ describe("adopting both defaults together", () => {
     setItem?: (store: Map<string, string>, key: string, value: string) => void,
   ) => {
     const store = new Map<string, string>([[THEME_APPEARANCE_MODE_STORAGE_KEY, "light"]]);
-    vi.stubGlobal("window", {
+    rs.stubGlobal("window", {
       addEventListener: () => {},
       removeEventListener: () => {},
       localStorage: {
@@ -81,7 +82,7 @@ describe("adopting both defaults together", () => {
       return { theme, appearanceMode };
     } finally {
       stop();
-      vi.unstubAllGlobals();
+      rs.unstubAllGlobals();
     }
   };
 

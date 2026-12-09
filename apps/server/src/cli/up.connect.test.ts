@@ -1,6 +1,9 @@
+import * as actualCliState from "../cloud/CliState.ts" with { rstest: "importActual" };
+import * as actualPublicConfig from "../cloud/publicConfig.ts" with { rstest: "importActual" };
+import * as actualConnect from "./connect.ts" with { rstest: "importActual" };
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -9,7 +12,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -17,28 +20,32 @@ import { upCommand } from "./up.ts";
 
 // T3 Connect's flows run only in builds with its public config, and they call
 // the relay; this file swaps in the link and unlink steps.
-const events = vi.hoisted((): Array<string> => []);
+const events = rs.hoisted((): Array<string> => []);
 // The CLI link marker, kept in memory instead of the secret store.
-const link = vi.hoisted(() => ({
+const link = rs.hoisted(() => ({
   desired: false,
   mode: "managed" as "managed" | "publish_only",
 }));
-vi.mock("../cloud/CliState.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../cloud/CliState.ts")>()),
-  readCliDesiredCloudLink: Effect.sync(() => link.desired),
-  readCliDesiredLinkMode: Effect.sync(() => link.mode),
+rs.mock("../cloud/CliState.ts", () => ({
+  ...actualCliState,
+  get readCliDesiredCloudLink() {
+    return Effect.sync(() => link.desired);
+  },
+  get readCliDesiredLinkMode() {
+    return Effect.sync(() => link.mode);
+  },
   setCliDesiredCloudLink: (desired: boolean, mode: "managed" | "publish_only" = "managed") =>
     Effect.sync(() => {
       link.desired = desired;
       link.mode = mode;
     }),
 }));
-vi.mock("../cloud/publicConfig.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../cloud/publicConfig.ts")>()),
+rs.mock("../cloud/publicConfig.ts", () => ({
+  ...actualPublicConfig,
   hasCloudPublicConfig: true,
 }));
-vi.mock("./connect.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./connect.ts")>();
+rs.mock("./connect.ts", () => {
+  const actual = actualConnect;
   return {
     ...actual,
     linkEnvironmentForConnect: () =>
@@ -77,7 +84,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
           unitPath: "/home/me/.config/systemd/user/t3code.service",
           logPath: "/home/me/.t3/userdata/logs/boot-service.log",
         };
-        vi.spyOn(BootService, "layer").mockReturnValue(
+        rs.spyOn(BootService, "layer").mockReturnValue(
           Layer.succeed(
             BootService.BootService,
             BootService.BootService.of({

@@ -1,6 +1,6 @@
 import * as NodeVM from "node:vm";
 
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import { routeMouseToFrame, sendPageCommand, toKeyboardInputEvents } from "./GuestInput.ts";
 
@@ -11,17 +11,17 @@ const makeGuest = ({
   readonly focused: boolean;
   readonly focusedDocument?: boolean;
 }) => {
-  const sendCommand = vi.fn(async (method: string, params?: { expression?: string }) =>
+  const sendCommand = rs.fn(async (method: string, params?: { expression?: string }) =>
     method === "Runtime.evaluate" && params?.expression?.endsWith("!== null")
       ? { result: { value: focusedDocument } }
       : { result: {} },
   );
   const webContents = {
     focusedFrame: focused ? {} : null,
-    insertText: vi.fn(async () => {}),
-    sendInputEvent: vi.fn(),
-    reload: vi.fn(),
-    reloadIgnoringCache: vi.fn(),
+    insertText: rs.fn(async () => {}),
+    sendInputEvent: rs.fn(),
+    reload: rs.fn(),
+    reloadIgnoringCache: rs.fn(),
   };
   return {
     webContents,
@@ -192,7 +192,7 @@ describe("preview guest input", () => {
     ) => {
       const input: Array<{ sessionId: string | undefined; x: unknown; y: unknown }> = [];
       const lookups: Array<{ sessionId: string | undefined; x: unknown; y: unknown }> = [];
-      const sendCommand = vi.fn(
+      const sendCommand = rs.fn(
         async (method: string, params: Record<string, unknown>, sessionId?: string) => {
           const document = documents[sessionId ?? "page"]!;
           if (method === "Page.getLayoutMetrics") {

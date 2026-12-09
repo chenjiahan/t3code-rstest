@@ -1,11 +1,11 @@
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 import { createEnvironmentTranscriber } from "./environmentTranscriber";
 
 it("never uploads a recording whose grant changed while the phone decoded it", async () => {
   let grant = 1;
   const decoding = Promise.withResolvers<void>();
   const decoded = Promise.withResolvers<Uint8Array>();
-  const upload = vi.fn(async () => "hello");
+  const upload = rs.fn(async () => "hello");
   const transcriber = createEnvironmentTranscriber({
     canSend: () => grant === 1,
     prepare: async () => "en",
@@ -26,7 +26,7 @@ it("never uploads a recording whose grant changed while the phone decoded it", a
 });
 
 it("uploads normalized mono samples only after the recording is finished", async () => {
-  const upload = vi.fn(async (bytes: Uint8Array) => {
+  const upload = rs.fn(async (bytes: Uint8Array) => {
     expect(Array.from(new Float32Array(Uint8Array.from(bytes).buffer))).toEqual([-1, 0.5]);
     return "hello";
   });

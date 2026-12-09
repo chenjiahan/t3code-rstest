@@ -16,6 +16,15 @@ const runtimeVersionPolicy =
   process.env.MOBILE_VERSION_POLICY ??
   (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
 
+if (
+  runtimeVersionPolicy !== "appVersion" &&
+  runtimeVersionPolicy !== "fingerprint" &&
+  runtimeVersionPolicy !== "nativeVersion" &&
+  runtimeVersionPolicy !== "sdkVersion"
+) {
+  throw new Error(`Unsupported MOBILE_VERSION_POLICY: ${runtimeVersionPolicy}`);
+}
+
 const personalTeamBundleIdentifier = repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
 const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 

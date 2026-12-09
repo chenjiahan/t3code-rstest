@@ -1,5 +1,5 @@
-import { it } from "@effect/vitest";
-import { expect, vi } from "vite-plus/test";
+import { it } from "effect-rstest";
+import { expect, rs } from "@rstest/core";
 import { SpeechSynthesisError, type SpeechSynthesisRequest } from "@t3tools/contracts";
 import type * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -124,7 +124,7 @@ it.effect("times PCM-only audio with the aligner and ends timings once it has fi
     const word = (start: number) => ({ start, end: start + 4, startSeconds: start, endSeconds: 1 });
     const finishing = yield* Deferred.make<void>();
     const pushed: SpeechAligner.AlignmentAudio[] = [];
-    const session = vi.fn(() =>
+    const session = rs.fn(() =>
       Effect.succeed({
         push: (part: SpeechAligner.AlignmentAudio) =>
           Effect.sync(() => {

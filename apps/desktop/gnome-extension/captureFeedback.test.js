@@ -1,6 +1,6 @@
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, rs } from "@rstest/core";
 
-const shell = vi.hoisted(() => ({
+const shell = rs.hoisted(() => ({
   windows: [],
   actors: [],
   timers: new Map(),
@@ -9,10 +9,10 @@ const shell = vi.hoisted(() => ({
   next: 1,
   animations: true,
   locked: false,
-  activate: vi.fn(),
+  activate: rs.fn(),
 }));
-vi.mock("gi://Clutter", () => ({
-  default: {
+rs.mock("gi://Clutter", () => {
+  const api = {
     Actor: class {
       constructor(props) {
         Object.assign(this, props);
@@ -27,10 +27,11 @@ vi.mock("gi://Clutter", () => ({
       }
     },
     AnimationMode: { EASE_OUT_QUAD: 1, EASE_OUT_CUBIC: 2 },
-  },
-}));
-vi.mock("gi://Gio", () => ({
-  default: {
+  };
+  return { ...api, default: api };
+});
+rs.mock("gi://Gio", () => {
+  const api = {
     DBus: { session: {} },
     BusNameWatcherFlags: { NONE: 0 },
     bus_watch_name_on_connection: (_bus, name, _flags, _appeared, vanished) => {
@@ -39,10 +40,11 @@ vi.mock("gi://Gio", () => ({
       return id;
     },
     bus_unwatch_name: (id) => shell.watchers.delete(id),
-  },
-}));
-vi.mock("gi://GLib", () => ({
-  default: {
+  };
+  return { ...api, default: api };
+});
+rs.mock("gi://GLib", () => {
+  const api = {
     PRIORITY_DEFAULT: 0,
     SOURCE_REMOVE: false,
     timeout_add: (_priority, _ms, callback) => {
@@ -51,13 +53,18 @@ vi.mock("gi://GLib", () => ({
       return id;
     },
     source_remove: (id) => shell.timers.delete(id),
-  },
-}));
-vi.mock("gi://Meta", () => ({ default: { WindowType: { NORMAL: 0 } } }));
-vi.mock("gi://St", () => ({
-  default: { Settings: { get: () => ({ enable_animations: shell.animations }) } },
-}));
-vi.mock("resource:///org/gnome/shell/ui/main.js", () => ({
+  };
+  return { ...api, default: api };
+});
+rs.mock("gi://Meta", () => {
+  const api = { WindowType: { NORMAL: 0 } };
+  return { ...api, default: api };
+});
+rs.mock("gi://St", () => {
+  const api = { Settings: { get: () => ({ enable_animations: shell.animations }) } };
+  return { ...api, default: api };
+});
+rs.mock("resource:///org/gnome/shell/ui/main.js", () => ({
   sessionMode: {
     get isLocked() {
       return shell.locked;

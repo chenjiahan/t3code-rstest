@@ -1,9 +1,10 @@
+import * as actualNodeOs from "node:os" with { rstest: "importActual" };
 import * as FileSystem from "effect/FileSystem";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { EnvironmentId } from "@t3tools/contracts";
-import { it as effectIt } from "@effect/vitest";
+import { it as effectIt } from "effect-rstest";
 import type * as NodeOS from "node:os";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -16,11 +17,11 @@ import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 let mockedNetworkInterfaces: (() => ReturnType<typeof NodeOS.networkInterfaces>) | undefined;
-vi.mock("node:os", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeOS>();
+rs.mock("node:os", () => {
+  const actual = actualNodeOs;
   return {
     ...actual,
     networkInterfaces: () => mockedNetworkInterfaces?.() ?? actual.networkInterfaces(),

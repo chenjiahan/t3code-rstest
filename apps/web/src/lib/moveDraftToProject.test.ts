@@ -1,20 +1,20 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { readPendingWorkspaceDefault } from "./draftWorkspaceDefaults";
 import { moveDraftToProject } from "./moveDraftToProject";
 
-const destinationWorkspace = vi.hoisted(() => ({
+const destinationWorkspace = rs.hoisted(() => ({
   read: null as Promise<{ envMode?: "local" | "worktree" }> | null,
 }));
-const voiceInput = vi.hoisted(() => ({ ownerKey: null as string | null }));
-vi.mock("../speech/voiceInputSession", () => ({
+const voiceInput = rs.hoisted(() => ({ ownerKey: null as string | null }));
+rs.mock("../speech/voiceInputSession", () => ({
   hasActiveVoiceInput: (ownerKey: string) => voiceInput.ownerKey === ownerKey,
 }));
-vi.mock("./retargetDraftWorkspace", () => ({
+rs.mock("./retargetDraftWorkspace", () => ({
   retargetDraftWorkspace: () => destinationWorkspace.read ?? Promise.resolve({}),
 }));
 

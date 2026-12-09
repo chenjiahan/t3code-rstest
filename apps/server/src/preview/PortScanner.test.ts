@@ -1,4 +1,4 @@
-import { it as effectIt } from "@effect/vitest";
+import { it as effectIt } from "effect-rstest";
 import { ThreadId, type DiscoveredLocalServer } from "@t3tools/contracts";
 import * as ProcessGroup from "@t3tools/provider-core/server/processGroup";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -9,14 +9,14 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
 import * as TestClock from "effect/testing/TestClock";
-import { expect, vi } from "vite-plus/test";
+import { expect, rs } from "@rstest/core";
 import { FetchHttpClient } from "effect/http";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as PortScanner from "./PortScanner.ts";
 
-vi.mock("@t3tools/provider-core/server/processGroup", { spy: true });
+rs.mock("@t3tools/provider-core/server/processGroup", { spy: true });
 
 const processProbeFailure: ProcessRunner.ProcessRunner["Service"]["run"] = (input) =>
   Effect.fail(
@@ -555,7 +555,7 @@ effectIt.effect("rechecks the socket owner before stopping a Linux server withou
   );
 
   return Effect.gen(function* () {
-    const signal = vi.spyOn(ProcessGroup, "signalProcessGroup").mockImplementation(() => {
+    const signal = rs.spyOn(ProcessGroup, "signalProcessGroup").mockImplementation(() => {
       throw Object.assign(new Error("No such process"), { code: "ESRCH" });
     });
     yield* Effect.addFinalizer(() => Effect.sync(() => signal.mockRestore()));
@@ -793,7 +793,7 @@ effectIt.effect.each([
   );
 
   return Effect.gen(function* () {
-    const signal = vi.spyOn(ProcessGroup, "signalProcessGroup").mockImplementation(() => {
+    const signal = rs.spyOn(ProcessGroup, "signalProcessGroup").mockImplementation(() => {
       throw Object.assign(new Error("No such process"), { code: "ESRCH" });
     });
     yield* Effect.addFinalizer(() => Effect.sync(() => signal.mockRestore()));

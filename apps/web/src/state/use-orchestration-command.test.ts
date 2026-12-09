@@ -6,17 +6,17 @@ import {
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
-import { assert, beforeEach, expect, it, vi } from "vite-plus/test";
+import { assert, beforeEach, expect, it, rs } from "@rstest/core";
 
-const state = vi.hoisted(() => ({
+const state = rs.hoisted(() => ({
   allowed: new Set<string>(),
-  readScope: vi.fn(),
-  run: vi.fn(),
+  readScope: rs.fn(),
+  run: rs.fn(),
 }));
 
-vi.mock("react", () => ({ useCallback: (callback: unknown) => callback }));
-vi.mock("./session", () => ({ readEnvironmentScope: state.readScope }));
-vi.mock("./use-atom-command", () => ({ useAtomCommand: () => state.run }));
+rs.mock("react", () => ({ useCallback: (callback: unknown) => callback }));
+rs.mock("./session", () => ({ readEnvironmentScope: state.readScope }));
+rs.mock("./use-atom-command", () => ({ useAtomCommand: () => state.run }));
 
 import { useOrchestrationCommand } from "./use-orchestration-command";
 

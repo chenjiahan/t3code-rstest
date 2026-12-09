@@ -1,4 +1,4 @@
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import {
   EnvironmentId,
   AuthSourceControlWriteScope,
@@ -10,7 +10,7 @@ import {
   type VcsStatusSubscriptionInput,
   type ServerConfig,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -1019,7 +1019,7 @@ describe("shared VCS status streams", () => {
   );
 });
 
-vi.mock("./session.ts", () => ({
+rs.mock("./session.ts", () => ({
   createEnvironmentSessionAtoms: () => ({ sessionStateAtom: grantedSessions }),
 }));
 const grantedSessions = Atom.family((_id: EnvironmentId) =>

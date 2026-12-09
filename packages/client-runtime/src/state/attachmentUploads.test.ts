@@ -1,8 +1,8 @@
 import { EnvironmentId } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import {
   attachmentUploadError,
@@ -58,7 +58,7 @@ describe("attachment upload registry", () => {
     const firstThreeStarted = Promise.withResolvers<void>();
     let active = 0;
     let maximum = 0;
-    const upload = vi.fn(async (input: UploadRequest) => {
+    const upload = rs.fn(async (input: UploadRequest) => {
       active += 1;
       maximum = Math.max(maximum, active);
       const gate = Promise.withResolvers<string>();
@@ -92,7 +92,7 @@ describe("attachment upload registry", () => {
     const started = Promise.withResolvers<void>();
     let states: Readonly<Record<string, AttachmentUploadStatus>> = {};
     let signal: AbortSignal | undefined;
-    const upload = vi.fn(async (_request: UploadRequest, currentSignal: AbortSignal) => {
+    const upload = rs.fn(async (_request: UploadRequest, currentSignal: AbortSignal) => {
       signal = currentSignal;
       started.resolve();
       return new Promise<string>((resolve) =>
@@ -125,7 +125,7 @@ describe("attachment upload registry", () => {
 
   it("retries a failed attachment when the worker restores requests after reconnect", async () => {
     let states: Readonly<Record<string, AttachmentUploadStatus>> = {};
-    const upload = vi
+    const upload = rs
       .fn()
       .mockRejectedValueOnce(new Error("Disconnected"))
       .mockResolvedValue("uploaded");
@@ -154,7 +154,7 @@ describe("attachment upload registry", () => {
   it("keeps failures stable until retry and reports bounded progress", async () => {
     let states: Readonly<Record<string, AttachmentUploadStatus>> = {};
     const progress: number[] = [];
-    const upload = vi.fn(
+    const upload = rs.fn(
       async (
         _request: UploadRequest,
         _signal: AbortSignal,
@@ -202,8 +202,8 @@ describe("attachment upload registry", () => {
     Effect.gen(function* () {
       const gate = Promise.withResolvers<string>();
       const started = Promise.withResolvers<void>();
-      const uploaded = vi.fn();
-      const upload = vi.fn(async () => {
+      const uploaded = rs.fn();
+      const upload = rs.fn(async () => {
         started.resolve();
         return gate.promise;
       });

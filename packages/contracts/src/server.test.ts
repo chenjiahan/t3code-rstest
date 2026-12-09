@@ -1,6 +1,6 @@
 import * as Duration from "effect/Duration";
 import * as Schema from "effect/Schema";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@rstest/core";
 
 import { EnvironmentId, ProjectId } from "./baseSchemas.ts";
 import { canonicalJsonDigest } from "./canonicalDigest.ts";

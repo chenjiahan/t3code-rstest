@@ -1,4 +1,4 @@
-import { assert, it, vi } from "@effect/vitest";
+import { assert, it, rs } from "effect-rstest";
 import {
   NodeId,
   ProviderSessionId,
@@ -21,10 +21,10 @@ it.effect.each(["expired", "resolved"] as const)(
     const threadId = ThreadId.make("thread-runtime-request-expired");
     const providerSessionId = ProviderSessionId.make("provider-session-runtime-request-expired");
     const requestId = RuntimeRequestId.make("request-expired");
-    const respondToRuntimeRequest = vi.fn(
+    const respondToRuntimeRequest = rs.fn(
       (_input: ProviderAdapter.ProviderAdapterV2RuntimeRequestResponseInput) => Effect.void,
     );
-    const getSession = vi.fn(() =>
+    const getSession = rs.fn(() =>
       Effect.succeedSome({
         respondToRuntimeRequest,
       } as never),

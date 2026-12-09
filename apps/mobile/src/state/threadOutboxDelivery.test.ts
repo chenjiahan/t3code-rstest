@@ -1,7 +1,3 @@
-import {
-  acknowledgedThreadMessagesAtom,
-  pruneCaughtUpAcknowledgedThreadMessages,
-} from "./acknowledged-thread-messages";
 import * as Effect from "effect/Effect";
 import {
   CommandId,
@@ -11,10 +7,10 @@ import {
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
-import { afterEach, beforeEach, vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { afterEach, beforeEach, rs } from "@rstest/core";
 
-const harness = vi.hoisted(() => ({
+const harness = rs.hoisted(() => ({
   canOperate: true,
   threadLinkMetadata: {} as Record<string, { readonly title: string; readonly projectId: null }>,
   threadState: null as unknown as import("effect/reactivity").Atom.Writable<{
@@ -26,9 +22,9 @@ const harness = vi.hoisted(() => ({
   manager: null as unknown as ReturnType<
     typeof import("./thread-outbox-manager").createThreadOutboxManager
   >,
-  removePersistedFile: vi.fn(async () => undefined),
-  removeOutboxMessage: vi.fn(async (_message: QueuedThreadMessage) => undefined),
-  prepareTurnAttachments: vi.fn<typeof import("../lib/attachmentUpload").prepareTurnAttachments>(),
+  removePersistedFile: rs.fn(async () => undefined),
+  removeOutboxMessage: rs.fn(async (_message: QueuedThreadMessage) => undefined),
+  prepareTurnAttachments: rs.fn<typeof import("../lib/attachmentUpload").prepareTurnAttachments>(),
   draftFile: (() => {
     let document = "";
     let writeError: Error | null = null;
@@ -65,41 +61,41 @@ const harness = vi.hoisted(() => ({
   })(),
 }));
 
-vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
+rs.mock("react-native", () => ({ Alert: { alert: rs.fn() } }));
 
-vi.mock("expo-file-system", () => ({
+rs.mock("expo-file-system", () => ({
   Directory: harness.draftFile.Directory,
   File: harness.draftFile.File,
   Paths: { document: "/documents" },
 }));
 
-vi.mock("../lib/composerImages", () => ({
+rs.mock("../lib/composerImages", () => ({
   removePersistedComposerAttachmentFile: harness.removePersistedFile,
 }));
 
-vi.mock("../lib/uuid", () => ({
+rs.mock("../lib/uuid", () => ({
   uuidv4: () => "00000000-0000-4000-8000-000000000000",
   randomHex: () => "abcd",
 }));
 
-vi.mock("../lib/attachmentUpload", () => ({
+rs.mock("../lib/attachmentUpload", () => ({
   prepareTurnAttachments: harness.prepareTurnAttachments,
 }));
-vi.mock("./composer-attachment-uploads", () => ({ uploadComposerAttachmentShared: vi.fn() }));
+rs.mock("./composer-attachment-uploads", () => ({ uploadComposerAttachmentShared: rs.fn() }));
 
-vi.mock("./projects", () => ({ environmentProjects: {} }));
+rs.mock("./projects", () => ({ environmentProjects: {} }));
 
-vi.mock("./workspace", () => ({ workspaceConnections: {} }));
+rs.mock("./workspace", () => ({ workspaceConnections: {} }));
 
-vi.mock("./server", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./server", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { serverEnvironment: { configValueAtom: Atom.family(() => Atom.make(null)) } };
 });
 
-vi.mock("./git", () => ({ gitEnvironment: {} }));
+rs.mock("./git", () => ({ gitEnvironment: {} }));
 
-vi.mock("./orchestration", async () => {
-  const { AsyncResult, Atom } = await import("effect/reactivity");
+rs.mock("./orchestration", () => {
+  const { AsyncResult, Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     orchestrationEnvironment: {
       threadLinkMetadata: () => Atom.make(() => AsyncResult.success(harness.threadLinkMetadata)),
@@ -107,9 +103,9 @@ vi.mock("./orchestration", async () => {
   };
 });
 
-vi.mock("./threads", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const Option = await import("effect/Option");
+rs.mock("./threads", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const Option = require("effect/Option") as typeof import("effect/Option");
   harness.threadState = Atom.make({
     data: Option.none<{ readonly messages: ReadonlyArray<{ readonly id: string }> }>(),
     sequence: 0,
@@ -120,14 +116,14 @@ vi.mock("./threads", async () => {
   };
 });
 
-vi.mock("./session", () => ({
+rs.mock("./session", () => ({
   environmentSession: {},
   readEnvironmentScope: () => harness.canOperate,
   sessionHasScope: () => harness.canOperate,
 }));
 
-vi.mock("./use-thread-outbox", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./use-thread-outbox", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     editingQueuedMessageIdsAtom: Atom.make<Record<string, boolean>>({}).pipe(Atom.keepAlive),
     dispatchingQueuedMessageIdsAtom: Atom.make({}).pipe(Atom.keepAlive),
@@ -136,9 +132,11 @@ vi.mock("./use-thread-outbox", async () => {
   };
 });
 
-vi.mock("./thread-outbox", async () => {
-  const { createThreadOutboxManager } = await import("./thread-outbox-manager");
-  const { appAtomRegistry } = await import("./atom-registry");
+const loadedThreadOutboxManager = await import("./thread-outbox-manager");
+const loadedAtomRegistry2 = await import("./atom-registry");
+rs.doMock("./thread-outbox", () => {
+  const { createThreadOutboxManager } = loadedThreadOutboxManager;
+  const { appAtomRegistry } = loadedAtomRegistry2;
   harness.manager = createThreadOutboxManager({
     registry: appAtomRegistry,
     storage: {
@@ -157,21 +155,24 @@ vi.mock("./thread-outbox", async () => {
     threadOutboxRevision: (messageId: never) => manager.revisionOf(messageId),
   };
 });
-
-import * as Option from "effect/Option";
-import { scopedThreadKey } from "../lib/scopedEntities";
-import { appAtomRegistry } from "./atom-registry";
-import { pendingThreadCreationOutcomesAtom } from "./pending-thread-creation";
-import { threadComposerErrorsAtom } from "./thread-composer-error";
-import type { QueuedThreadMessage } from "./thread-outbox-model";
-import * as composerDrafts from "./use-composer-drafts";
-import { recoverFailedThreadDraft } from "./recover-failed-thread-draft";
-import { editingQueuedMessageIdsAtom } from "./use-thread-outbox";
-import {
+const { acknowledgedThreadMessagesAtom, pruneCaughtUpAcknowledgedThreadMessages } =
+  await import("./acknowledged-thread-messages");
+const { scopedThreadKey } = await import("../lib/scopedEntities");
+const { appAtomRegistry } = await import("./atom-registry");
+const { pendingThreadCreationOutcomesAtom } = await import("./pending-thread-creation");
+const { threadComposerErrorsAtom } = await import("./thread-composer-error");
+const composerDrafts = await import("./use-composer-drafts");
+const { recoverFailedThreadDraft } = await import("./recover-failed-thread-draft");
+const { editingQueuedMessageIdsAtom } = await import("./use-thread-outbox");
+const {
   completeQueuedMessageDelivery,
   prepareQueuedMessageAttachments,
   restoreRejectedQueuedMessage,
-} from "./threadOutboxDelivery";
+} = await import("./threadOutboxDelivery");
+
+import * as Option from "effect/Option";
+
+import type { QueuedThreadMessage } from "./thread-outbox-model";
 
 function queuedMessage(input: {
   readonly messageId: string;

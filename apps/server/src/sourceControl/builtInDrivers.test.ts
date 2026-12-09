@@ -1,5 +1,5 @@
-import { assert, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { assert, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { SourceControlProviderKind } from "@t3tools/contracts";
@@ -17,7 +17,7 @@ import { FetchHttpClient } from "effect/http";
 import * as BuiltInDrivers from "./builtInDrivers.ts";
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
 
-const mock = vi.hoisted(() => ({
+const mock = rs.hoisted(() => ({
   make: undefined as
     | ((
         kind: string,
@@ -28,12 +28,12 @@ const mock = vi.hoisted(() => ({
       >)
     | undefined,
 }));
-vi.mock("@t3tools/source-control-github/server/driver", async () => {
-  const Effect = await import("effect/Effect");
+rs.mock("@t3tools/source-control-github/server/driver", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return { driver: { make: Effect.suspend(() => mock.make!("github")) } };
 });
-vi.mock("@t3tools/source-control-gitlab/server/driver", async () => {
-  const Effect = await import("effect/Effect");
+rs.mock("@t3tools/source-control-gitlab/server/driver", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return { driver: { make: Effect.suspend(() => mock.make!("gitlab")) } };
 });
 

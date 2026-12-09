@@ -1,5 +1,5 @@
 import { countThreadSearchOccurrences } from "@t3tools/shared/threadSearch";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "@rstest/core";
 import { renderedMarkdownText } from "./ChunkedMarkdown";
 
 const count = (markdown: string, query: string) =>

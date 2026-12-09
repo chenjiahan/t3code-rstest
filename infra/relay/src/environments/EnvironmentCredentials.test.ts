@@ -1,5 +1,5 @@
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

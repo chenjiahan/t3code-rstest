@@ -1,5 +1,5 @@
 import { hydratePartialDiff } from "@pierre/diffs";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@rstest/core";
 import { resolveDiffReviewPosition } from "../reviewCommentContext";
 import {
   buildFileDiffContentVersion,

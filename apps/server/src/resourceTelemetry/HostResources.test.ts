@@ -1,5 +1,8 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off - the partial mock delegates to the real Node module.
+import * as actualPromises from "node:fs/promises" with { rstest: "importActual" };
+import * as actualNodeOs from "node:os" with { rstest: "importActual" };
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, expect, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "effect-rstest";
 import type * as NodeOS from "node:os";
 import * as AgentScope from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -13,14 +16,14 @@ import * as PlatformError from "effect/PlatformError";
 import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as Config from "../config.ts";
 import * as HostResources from "./HostResources.ts";
 import * as NativeTelemetryClient from "./NativeTelemetryClient.ts";
 
 // An 8-CPU host; every cpus() call advances each CPU by 100 ms at `host.busy` utilization.
-const host = vi.hoisted(() => ({
+const host = rs.hoisted(() => ({
   busy: 0,
   reads: 0,
   load: 0,
@@ -36,8 +39,8 @@ const host = vi.hoisted(() => ({
   hangStatfs: false,
   statfsCalls: 0,
 }));
-vi.mock("node:fs/promises", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+rs.mock("node:fs/promises", () => ({
+  ...actualPromises,
   realpath: (path: string) => {
     host.realpathCalls++;
     if (host.hangRealPath) return new Promise(() => {});
@@ -65,8 +68,8 @@ vi.mock("node:fs/promises", async (importOriginal) => ({
     return Promise.resolve(resolved);
   },
 }));
-vi.mock("node:os", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeOS>();
+rs.mock("node:os", () => {
+  const actual = actualNodeOs;
   return {
     ...actual,
     totalmem: () => 4 * 1024 ** 3,

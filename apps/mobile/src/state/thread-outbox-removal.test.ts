@@ -1,11 +1,11 @@
 import { CommandId, EnvironmentId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
-const harness = vi.hoisted(() => ({
-  cleanup: vi.fn(),
-  clearDraft: vi.fn<typeof import("./use-composer-drafts").clearComposerDraft>(),
-  flushDrafts: vi.fn<typeof import("./use-composer-drafts").flushComposerDrafts>(async () => {}),
-  waitForDrafts: vi.fn<typeof import("./use-composer-drafts").waitForComposerDraftsLoaded>(
+const harness = rs.hoisted(() => ({
+  cleanup: rs.fn(),
+  clearDraft: rs.fn<typeof import("./use-composer-drafts").clearComposerDraft>(),
+  flushDrafts: rs.fn<typeof import("./use-composer-drafts").flushComposerDrafts>(async () => {}),
+  waitForDrafts: rs.fn<typeof import("./use-composer-drafts").waitForComposerDraftsLoaded>(
     async () => {},
   ),
   manager: null as unknown as ReturnType<
@@ -13,9 +13,11 @@ const harness = vi.hoisted(() => ({
   >,
 }));
 
-vi.mock("./thread-outbox", async () => {
-  const { createThreadOutboxManager } = await import("./thread-outbox-manager");
-  const { appAtomRegistry } = await import("./atom-registry");
+const loadedThreadOutboxManager = await import("./thread-outbox-manager");
+const loadedAtomRegistry2 = await import("./atom-registry");
+rs.doMock("./thread-outbox", () => {
+  const { createThreadOutboxManager } = loadedThreadOutboxManager;
+  const { appAtomRegistry } = loadedAtomRegistry2;
   harness.manager = createThreadOutboxManager({
     registry: appAtomRegistry,
     storage: {
@@ -27,8 +29,10 @@ vi.mock("./thread-outbox", async () => {
   return { threadOutboxManager: harness.manager };
 });
 
-vi.mock("./use-composer-drafts", async (importOriginal) => {
-  const original = await importOriginal<typeof import("./use-composer-drafts")>();
+const actualUseComposerDrafts =
+  await rs.importActual<typeof import("./use-composer-drafts")>("./use-composer-drafts");
+rs.doMock("./use-composer-drafts", () => {
+  const original = actualUseComposerDrafts;
   return {
     ...original,
     clearComposerDraft: harness.clearDraft,
@@ -37,11 +41,11 @@ vi.mock("./use-composer-drafts", async (importOriginal) => {
     waitForComposerDraftsLoaded: harness.waitForDrafts,
   };
 });
+const { appAtomRegistry } = await import("./atom-registry");
+const { clearThreadOutboxEnvironment } = await import("./thread-outbox-removal");
+const { composerDraftsAtom } = await import("./use-composer-drafts");
 
-import { appAtomRegistry } from "./atom-registry";
-import { clearThreadOutboxEnvironment } from "./thread-outbox-removal";
 import type { QueuedThreadMessage } from "./thread-outbox-model";
-import { composerDraftsAtom } from "./use-composer-drafts";
 
 function queuedMessage(input: {
   readonly environmentId: string;

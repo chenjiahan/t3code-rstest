@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import type { ManagedUpdatesPolicy } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Duration from "effect/Duration";
@@ -14,7 +14,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import { afterEach, vi } from "vite-plus/test";
+import { afterEach, rs } from "@rstest/core";
 import * as BootService from "../cloud/bootService.ts";
 import { SERVICE_LAUNCHER_PROTOCOL } from "../cloud/serviceProtocol.ts";
 import {
@@ -48,7 +48,7 @@ const unrelatedLsof = ProcessRunner.ProcessRunner.of({
     }),
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { rs.restoreAllMocks(); });
 
 it.effect("authenticates each release page until the requested channel is found", () =>
   Effect.gen(function* () {

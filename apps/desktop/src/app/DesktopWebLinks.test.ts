@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - Stands in for an Electron webContents.
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import * as NodeEvents from "node:events";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

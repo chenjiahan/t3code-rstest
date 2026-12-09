@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import indexHtml from "../index.html?raw";
 import {
@@ -101,7 +101,7 @@ function runtimeResolvedAppearance(
   storage: Record<string, string>,
   prefersDark: boolean,
 ): "light" | "dark" {
-  vi.stubGlobal("window", {
+  rs.stubGlobal("window", {
     localStorage: { getItem: (key: string) => storage[key] ?? null },
     matchMedia: () => ({ matches: prefersDark }),
   });
@@ -124,7 +124,7 @@ function runtimeResolvedAppearance(
     const followSystem = appearanceMode === "system";
     return resolveThemeAppearance(theme, prefersDark, followSystem, appearanceMode ?? undefined);
   } finally {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
     invalidateCustomThemes();
   }
 }

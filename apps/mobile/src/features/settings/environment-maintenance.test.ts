@@ -1,9 +1,9 @@
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
 import { canMaintainEnvironment, findEnvironmentUpdate } from "./environment-maintenance";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { rs.unstubAllGlobals(); });
 
 describe("environment maintenance access", () => {
   it("requires a connected authenticated session with operate permission", () => {
@@ -63,9 +63,9 @@ describe("environment release checks", () => {
     );
 
   it("keeps nightly and preview hosts on their channel without using the anonymous API quota", async () => {
-    vi.stubGlobal(
+    rs.stubGlobal(
       "fetch",
-      vi.fn(async (url: string) =>
+      rs.fn(async (url: string) =>
         url === "https://github.com/pingdotgg/t3code/releases.atom"
           ? feed(
               "desktop-preview",

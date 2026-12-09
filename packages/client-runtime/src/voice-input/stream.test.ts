@@ -1,5 +1,5 @@
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 import { type SpeechStreamEvent } from "@t3tools/contracts";
 import { openSpeechStream } from "./stream.ts";
 
@@ -21,8 +21,8 @@ class TestSocket extends EventTarget {
 function connect(bufferedAudio?: Float32Array, canSend = () => true) {
   const socket = new TestSocket();
   const abort = new AbortController();
-  const onText = vi.fn();
-  const onError = vi.fn();
+  const onText = rs.fn();
+  const onError = rs.fn();
   const stream = openSpeechStream({
     url: "wss://environment.test/ws/voice",
     options: DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
@@ -83,17 +83,17 @@ it.each(["cancel", "revoke"])("does not send queued frames after %s", async (act
 });
 
 it("fails on disconnect and times out stalled inference", async () => {
-  vi.useFakeTimers();
+  rs.useFakeTimers();
   try {
     const first = connect();
     first.socket.close();
     await expect(first.stream.finish()).rejects.toThrow("connection closed");
     const second = connect();
     second.stream.feed(new Float32Array([0.1]));
-    await vi.advanceTimersByTimeAsync(120_000);
+    await rs.advanceTimersByTimeAsync(120_000);
     await expect(second.stream.finish()).rejects.toThrow("stopped responding");
     expect(second.socket.closed).toBe(true);
   } finally {
-    vi.useRealTimers();
+    rs.useRealTimers();
   }
 });

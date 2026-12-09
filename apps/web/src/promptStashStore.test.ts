@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import { removeLocalStorageItem } from "./hooks/useLocalStorage";
 import { createMemoryStorage } from "./lib/storage";
@@ -135,9 +135,9 @@ describe("promptStashStore", () => {
   // regression: #35010 stashing in one tab erased what another tab stashed after it loaded
   it("keeps an entry another tab stashed after this tab loaded", async () => {
     const sharedStorage = createMemoryStorage();
-    vi.stubGlobal("localStorage", sharedStorage);
-    vi.stubGlobal("window", new EventTarget());
-    vi.resetModules();
+    rs.stubGlobal("localStorage", sharedStorage);
+    rs.stubGlobal("window", new EventTarget());
+    rs.resetModules();
     try {
       const thisTab = await import("./promptStashStore");
       sharedStorage.setItem(
@@ -158,7 +158,7 @@ describe("promptStashStore", () => {
         ...makeEntry({ id: "encoding-image" }),
         pendingImageCount: 1,
       });
-      vi.resetModules();
+      rs.resetModules();
       const secondTab = await import("./promptStashStore");
       const finalized = makeEntry({ id: "encoding-image", attachmentChars: 12 }).attachments;
       thisTab.usePromptStashStore.getState().finalizeEntryImages("encoding-image", {
@@ -176,8 +176,8 @@ describe("promptStashStore", () => {
         )?.attachments,
       ).toEqual(finalized);
     } finally {
-      vi.unstubAllGlobals();
-      vi.resetModules();
+      rs.unstubAllGlobals();
+      rs.resetModules();
     }
   });
 });

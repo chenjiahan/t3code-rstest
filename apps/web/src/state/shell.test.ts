@@ -7,7 +7,7 @@ import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@t3tools/client-r
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@rstest/core";
 
 import { createAllEnvironmentProjectSnapshotsReadyAtom } from "./shell";
 

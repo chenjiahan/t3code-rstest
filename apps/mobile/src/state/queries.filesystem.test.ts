@@ -1,39 +1,45 @@
+const gt = rs.hoisted(
+  () =>
+    process.getBuiltinModule("node:module").createRequire(import.meta.url)(
+      "gt-react-native/testing",
+    ) as typeof import("gt-react-native/testing"),
+);
 import { AuthFilesystemReadScope, EnvironmentId, type AuthSessionState } from "@t3tools/contracts";
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, rs } from "@rstest/core";
 
-const state = vi.hoisted(() => ({
+const state = rs.hoisted(() => ({
   session: null as Pick<AuthSessionState, "authenticated" | "scopes"> | null,
   sessionError: null as string | null,
   phase: "connected" as "connected" | "offline",
   sessionAtom: {},
   searchAtom: {},
-  searchRequests: vi.fn(),
+  searchRequests: rs.fn(),
 }));
 
-vi.mock("react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react")>()),
+rs.mock("react", () => ({
+  ...(process.getBuiltinModule("node:module").createRequire(import.meta.url)(
+    "react",
+  ) as typeof import("react")),
   useCallback: <A>(callback: A) => callback,
   useEffect: () => {},
   useMemo: <A>(factory: () => A) => factory(),
-  useState: <A>(value: A) => [value, vi.fn()],
+  useState: <A>(value: A) => [value, rs.fn()],
 }));
-vi.mock("gt-react-native", async (importOriginal) => {
-  const gt = await importOriginal<typeof import("gt-react-native")>();
-  // The testing entry renders the English source with no provider and no React.
-  const sourceGT = await gt.getGT();
+const sourceGT = await gt.getGT();
+rs.mock("gt-react-native", () => {
   return { ...gt, useGT: () => sourceGT, useMessages: () => gt.mFallback };
 });
-vi.mock("./session", () => ({
+rs.mock("./session", () => ({
   environmentSession: { sessionStateAtom: () => state.sessionAtom },
 }));
-vi.mock("./presentation", () => ({
+rs.mock("./presentation", () => ({
   useEnvironmentPresentation: () => ({
     isReady: true,
     presentation: { connection: { phase: state.phase, error: null } },
   }),
 }));
-vi.mock("./pull-requests", () => ({ composerPullRequests: {} }));
-vi.mock("./projects", () => ({
+rs.mock("./pull-requests", () => ({ composerPullRequests: {} }));
+rs.mock("./projects", () => ({
   projectEnvironment: {
     searchEntries: (target: unknown) => {
       state.searchRequests(target);
@@ -41,11 +47,11 @@ vi.mock("./projects", () => ({
     },
   },
 }));
-vi.mock("./atom-registry", () => ({ appAtomRegistry: {} }));
-vi.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
-vi.mock("./threads", () => ({ useEnvironmentThread: vi.fn() }));
-vi.mock("./vcs", () => ({ vcsEnvironment: {} }));
-vi.mock("./query", () => ({
+rs.mock("./atom-registry", () => ({ appAtomRegistry: {} }));
+rs.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
+rs.mock("./threads", () => ({ useEnvironmentThread: rs.fn() }));
+rs.mock("./vcs", () => ({ vcsEnvironment: {} }));
+rs.mock("./query", () => ({
   useEnvironmentQuery: (atom: unknown) => ({
     data:
       atom === state.sessionAtom
@@ -55,7 +61,7 @@ vi.mock("./query", () => ({
           : null,
     error: atom === state.sessionAtom ? state.sessionError : null,
     isPending: atom === state.sessionAtom && state.session === null && state.sessionError === null,
-    refresh: vi.fn(),
+    refresh: rs.fn(),
   }),
 }));
 

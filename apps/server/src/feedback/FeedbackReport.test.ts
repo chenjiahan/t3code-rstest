@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import type { Command } from "effect/cli";
 
 import { makeCli } from "../binCli.ts";

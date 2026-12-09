@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import { AuthSessionId, type WorkflowRun } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
@@ -12,39 +12,42 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { vi } from "vite-plus/test";
-
-import * as McpBridge from "../mcp/AcpMcpStdioBridge.ts";
-import {
-  makePersistedServerRuntimeState,
-  persistServerRuntimeState,
-} from "../serverRuntimeState.ts";
-import { workflowCommand } from "./workflow.ts";
+import { rs } from "@rstest/core";
+import type { McpToolSession } from "../mcp/AcpMcpStdioBridge.ts";
 
 /** The label of each MCP session the CLI opened, in order. */
 const sessionLabels: Array<string> = [];
 
-vi.mock("../auth/EnvironmentAuth.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../auth/EnvironmentAuth.ts")>();
+const actualEnvironmentAuth = await rs.importActual<typeof import("../auth/EnvironmentAuth.ts")>(
+  "../auth/EnvironmentAuth.ts",
+);
+rs.doMock("../auth/EnvironmentAuth.ts", () => {
+  const actual = actualEnvironmentAuth;
   return {
     ...actual,
-    layerRuntime: Layer.mock(actual.EnvironmentAuth)({
-      issueMcpClientSession: (input) =>
-        Effect.map(
-          DateTime.now,
-          (expiresAt) => (
-            sessionLabels.push(input.label),
-            {
-              sessionId: AuthSessionId.make("test-session"),
-              token: "synthetic-token",
-              expiresAt,
-            }
+    get layerRuntime() {
+      return Layer.mock(actual.EnvironmentAuth)({
+        issueMcpClientSession: (input) =>
+          Effect.map(
+            DateTime.now,
+            (expiresAt) => (
+              sessionLabels.push(input.label),
+              {
+                sessionId: AuthSessionId.make("test-session"),
+                token: "synthetic-token",
+                expiresAt,
+              }
+            ),
           ),
-        ),
-      revokeSession: () => Effect.succeed(true),
-    }),
+        revokeSession: () => Effect.succeed(true),
+      });
+    },
   };
 });
+const McpBridge = await import("../mcp/AcpMcpStdioBridge.ts");
+const { makePersistedServerRuntimeState, persistServerRuntimeState } =
+  await import("../serverRuntimeState.ts");
+const { workflowCommand } = await import("./workflow.ts");
 
 const makeRun = (status: WorkflowRun["status"]): WorkflowRun => ({
   runId: "run-1",
@@ -67,7 +70,7 @@ const makeRun = (status: WorkflowRun["status"]): WorkflowRun => ({
 /** Runs `t3 workflow <args>` against a live-looking server whose t3_workflow is `call`. */
 const runCli = (
   args: ReadonlyArray<string>,
-  call: McpBridge.McpToolSession["call"] = () => Effect.die("no tool call expected"),
+  call: McpToolSession["call"] = () => Effect.die("no tool call expected"),
   env: NodeJS.ProcessEnv = {},
 ) =>
   Effect.gen(function* () {
@@ -82,7 +85,7 @@ const runCli = (
       }),
     });
     const calls: Array<Readonly<Record<string, unknown>>> = [];
-    using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
+    using _session = rs.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
         call: (tool, input) => {
           calls.push(input);
@@ -115,7 +118,7 @@ const runCli = (
 
 /** Answers each action with the run in `status`, as the server does. */
 const serving =
-  (status: WorkflowRun["status"]): McpBridge.McpToolSession["call"] =>
+  (status: WorkflowRun["status"]): McpToolSession["call"] =>
   () =>
     Effect.succeed({ structuredContent: { run: makeRun(status), steps: [] } });
 
@@ -150,7 +153,7 @@ it.effect("cancel sends --reason, and steers nothing when the run cannot take it
 it.effect("list pages with --limit and --before, and says on stderr when more runs follow", () =>
   Effect.gen(function* () {
     const page =
-      (more: boolean): McpBridge.McpToolSession["call"] =>
+      (more: boolean): McpToolSession["call"] =>
       () =>
         Effect.succeed({ structuredContent: { runs: [makeRun("completed")], more } });
     // Stderr is kept across calls in a test, so the quiet last page goes first.

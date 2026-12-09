@@ -1,16 +1,19 @@
+import * as actualGtReact from "gt-react" with { rstest: "importActual" };
+import * as actualSession from "./state/session" with { rstest: "importActual" };
+import * as actualRemoteOpen from "./remoteOpen" with { rstest: "importActual" };
 import { EnvironmentId } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import { useFileContextMenu } from "./fileContextMenu";
 import type { RemoteOpenResolution } from "./remoteOpen";
 
-const state = vi.hoisted(() => ({
+const state = rs.hoisted(() => ({
   remoteOpen: { state: { mode: "local-exec" }, isResolved: true } as RemoteOpenResolution,
-  openInEditor: vi.fn(async () => ({ _tag: "Success" })),
-  openRemoteEditorUrl: vi.fn(async (_url: string) => true),
+  openInEditor: rs.fn(async () => ({ _tag: "Success" })),
+  openRemoteEditorUrl: rs.fn(async (_url: string) => true),
 }));
 
-vi.mock("@effect/atom-react", () => ({
+rs.mock("@effect/atom-react", () => ({
   useAtomValue: () => ({
     availableEditors: ["cursor", "file-manager"],
     shellRevealInFileManager: true,
@@ -18,18 +21,18 @@ vi.mock("@effect/atom-react", () => ({
     environment: { platform: { os: "linux" } },
   }),
 }));
-vi.mock("gt-react", async (importOriginal) => {
-  const gt = await importOriginal<typeof import("gt-react")>();
+rs.mock("gt-react", () => {
+  const gt = actualGtReact;
   return { ...gt, useMessages: () => gt.mFallback };
 });
-vi.mock(import("./state/session"), async (original) => ({
-  ...(await original()),
+rs.mock(import("./state/session"), () => ({
+  ...actualSession,
   useEnvironmentScope: () => true,
 }));
-vi.mock("./editorMenuIcons", () => ({ useEditorMenuIcons: () => new Map() }));
-vi.mock("./state/use-atom-command", () => ({ useAtomCommand: () => state.openInEditor }));
-vi.mock(import("./remoteOpen"), async (original) => ({
-  ...(await original()),
+rs.mock("./editorMenuIcons", () => ({ useEditorMenuIcons: () => new Map() }));
+rs.mock("./state/use-atom-command", () => ({ useAtomCommand: () => state.openInEditor }));
+rs.mock(import("./remoteOpen"), () => ({
+  ...actualRemoteOpen,
   useRemoteOpenResolution: () => state.remoteOpen,
   useRemoteCapableEditors: () => ["vscode"],
   openRemoteEditorUrl: state.openRemoteEditorUrl,

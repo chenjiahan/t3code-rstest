@@ -1,10 +1,11 @@
 // @effect-diagnostics nodeBuiltinImport:off - FileSystem cannot create a FIFO, and reads spy on native realpath.
+import * as actualPromises from "node:fs/promises" with { rstest: "importActual" };
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it, describe, expect } from "@effect/vitest";
+import { it, describe, expect } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -19,11 +20,11 @@ import * as WorkspaceFileSystem from "./WorkspaceFileSystem.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeFSP>();
-  return { ...actual, realpath: vi.fn(actual.realpath), open: vi.fn(actual.open) };
+rs.mock("node:fs/promises", () => {
+  const actual = actualPromises;
+  return { ...actual, realpath: rs.fn(actual.realpath), open: rs.fn(actual.open) };
 });
 
 const whitespaceFilePaths =
@@ -307,7 +308,7 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
           Effect.provide(Layer.merge(layerKnownWorkspacesTest, NodePath.layerWin32)),
         );
         // Rejects without touching the filesystem, so a Windows runner never looks the share up.
-        const realpath = vi
+        const realpath = rs
           .mocked(NodeFSP.realpath)
           .mockClear()
           .mockRejectedValueOnce(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));

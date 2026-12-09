@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import {
   getThemeColorsForMode,
@@ -183,8 +183,8 @@ describe("theme files", () => {
         ]),
       ],
     ]);
-    const setItem = vi.fn((key: string, value: string) => stored.set(key, value));
-    vi.stubGlobal("window", {
+    const setItem = rs.fn((key: string, value: string) => stored.set(key, value));
+    rs.stubGlobal("window", {
       localStorage: {
         getItem: (key: string) => stored.get(key) ?? null,
         setItem,
@@ -242,7 +242,7 @@ describe("theme files", () => {
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(JSON.parse(stored.get(CUSTOM_THEMES_STORAGE_KEY) ?? "[]")[0]).toEqual(personalTheme);
 
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
     invalidateCustomThemes();
   });
 
@@ -256,7 +256,7 @@ describe("theme files", () => {
       futureMetadata: { version: 2 },
     };
     stored.set(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify([untouchedTheme]));
-    vi.stubGlobal("window", {
+    rs.stubGlobal("window", {
       localStorage: {
         getItem: (key: string) => stored.get(key) ?? null,
         setItem: (key: string, value: string) => stored.set(key, value),
@@ -302,13 +302,13 @@ describe("theme files", () => {
     removeCustomTheme("rosewood");
     expect(JSON.parse(stored.get(CUSTOM_THEMES_STORAGE_KEY) ?? "[]")).toEqual([untouchedTheme]);
 
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
     invalidateCustomThemes();
   });
 
   it("refuses to overwrite a theme library that could not be read", () => {
-    const setItem = vi.fn();
-    vi.stubGlobal("window", {
+    const setItem = rs.fn();
+    rs.stubGlobal("window", {
       localStorage: {
         getItem: () => {
           throw new Error("storage unavailable");
@@ -332,7 +332,7 @@ describe("theme files", () => {
     ).toThrow(`Failed to read the theme library from ${CUSTOM_THEMES_STORAGE_KEY}.`);
     expect(setItem).not.toHaveBeenCalled();
 
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
     invalidateCustomThemes();
   });
 });

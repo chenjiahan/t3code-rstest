@@ -1,19 +1,19 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { it } from "@effect/vitest";
+import { it } from "effect-rstest";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { expect, vi } from "vite-plus/test";
+import { expect, rs } from "@rstest/core";
 
 import * as CloudSpeech from "./CloudSpeech.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 
 const setup = (respond: (body: Record<string, string>) => Response) => {
   const exchanges: Array<{ url: string; body: Record<string, string> }> = [];
-  const setKey = vi.fn((_provider: string, _key: unknown) => Effect.void);
+  const setKey = rs.fn((_provider: string, _key: unknown) => Effect.void);
   const layer = OpenRouterSignIn.layer.pipe(
     Layer.provide(Layer.mock(CloudSpeech.CloudSpeech)({ setKey })),
     Layer.provide(

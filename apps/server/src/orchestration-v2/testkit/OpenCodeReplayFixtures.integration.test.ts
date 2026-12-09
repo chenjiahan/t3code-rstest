@@ -1,4 +1,4 @@
-import { describe, it } from "@effect/vitest";
+import { describe, it } from "effect-rstest";
 import type { ProviderReplayEntry } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 

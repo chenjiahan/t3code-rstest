@@ -1,4 +1,4 @@
-import { it } from "@effect/vitest";
+import { it } from "effect-rstest";
 import {
   type ManagedPolicySummary,
   ProviderDriverKind,
@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { expect, vi } from "vite-plus/test";
+import { expect, rs } from "@rstest/core";
 
 import * as ServerSettings from "../serverSettings.ts";
 import { SECRET_REDACTED } from "../settingsSecrets.ts";
@@ -57,7 +57,7 @@ it.effect.each([
   },
 ] as const)("$kind generates structured text with its API's request shape", (api) =>
   Effect.gen(function* () {
-    const upstream = vi.fn<typeof fetch>(async (url, init) => {
+    const upstream = rs.fn<typeof fetch>(async (url, init) => {
       expect(new URL(String(url)).pathname).toBe(api.path);
       expect(init?.redirect).toBe("error");
       expect(new Headers(init?.headers).get(api.auth[0])).toBe(api.auth[1]);
@@ -89,7 +89,7 @@ it.effect.each([
 
 it.effect("a turned-off text generator fails instead of calling its API", () =>
   Effect.gen(function* () {
-    const upstream = vi.fn<typeof fetch>();
+    const upstream = rs.fn<typeof fetch>();
     const generators = yield* TextGenerators.TextGenerators.pipe(
       Effect.provide(layer({ enabled: false, label: "OpenRouter" })),
     );
@@ -105,7 +105,7 @@ it.effect("a turned-off text generator fails instead of calling its API", () =>
 it.effect("checks unsaved settings, keeping the saved key behind a redaction marker", () =>
   Effect.gen(function* () {
     const seen: Array<{ url: string; auth: string | null }> = [];
-    const upstream = vi.fn<typeof fetch>(async (url, init) => {
+    const upstream = rs.fn<typeof fetch>(async (url, init) => {
       seen.push({ url: String(url), auth: new Headers(init?.headers).get("authorization") });
       return String(url).endsWith("/chat/completions")
         ? Response.json({

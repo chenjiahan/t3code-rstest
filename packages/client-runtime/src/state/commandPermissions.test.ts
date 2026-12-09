@@ -4,8 +4,8 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import type { RpcSession } from "../rpc/session.ts";
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import {
   AuthAccessReadScope,
   AuthAccessWriteScope,
@@ -34,7 +34,7 @@ import { createCommandPermissions } from "./commandPermissions.ts";
 import { AVAILABLE_CONNECTION_STATE, BearerConnectionTarget } from "../connection/model.ts";
 import { createPeerLinkEnvironmentAtoms } from "./peerLinks.ts";
 
-vi.mock("./session.ts", () => ({
+rs.mock("./session.ts", () => ({
   createEnvironmentSessionAtoms: () => ({ sessionStateAtom: sessions }),
 }));
 const sessions = Atom.family((_id: EnvironmentId) =>
@@ -311,13 +311,13 @@ it.effect(
       let links: ReadonlyArray<PeerLinkSummary> = [];
       const client = {
         [WS_METHODS.peerLinksList]: () => Effect.sync(() => ({ links })),
-        [WS_METHODS.peerLinksLink]: vi.fn(() =>
+        [WS_METHODS.peerLinksLink]: rs.fn(() =>
           Effect.sync(() => {
             links = [peer];
             return peer;
           }),
         ),
-        [WS_METHODS.peerLinksUnlink]: vi.fn(() =>
+        [WS_METHODS.peerLinksUnlink]: rs.fn(() =>
           Effect.sync(() => {
             links = [];
             return { removed: true };

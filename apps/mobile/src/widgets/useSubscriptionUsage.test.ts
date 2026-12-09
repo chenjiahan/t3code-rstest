@@ -1,9 +1,9 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
-const fixture = vi.hoisted(() => ({
+const fixture = rs.hoisted(() => ({
   appState: "active",
   appStateListeners: new Set<() => void>(),
   widgetInstalled: true,
@@ -11,7 +11,7 @@ const fixture = vi.hoisted(() => ({
   refreshed: [] as string[],
 }));
 
-vi.mock("./subscriptionUsageWidgetPresence", () => ({
+rs.mock("./subscriptionUsageWidgetPresence", () => ({
   subscriptionUsageWidgetPresence: {
     getSnapshot: () => fixture.widgetInstalled,
     subscribe: (listener: () => void) => {
@@ -22,7 +22,7 @@ vi.mock("./subscriptionUsageWidgetPresence", () => ({
   },
 }));
 
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   AppState: {
     get currentState() {
       return fixture.appState;
@@ -32,29 +32,29 @@ vi.mock("react-native", () => ({
       return { remove: () => fixture.appStateListeners.delete(listener) };
     },
   },
-  AccessibilityInfo: { addEventListener: vi.fn(), isReduceMotionEnabled: vi.fn() },
+  AccessibilityInfo: { addEventListener: rs.fn(), isReduceMotionEnabled: rs.fn() },
 }));
 
-vi.mock("../state/atom-registry", async () => {
-  const { AtomRegistry } = await import("effect/reactivity");
+rs.mock("../state/atom-registry", () => {
+  const { AtomRegistry } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { appAtomRegistry: AtomRegistry.make() };
 });
 
-vi.mock("../connection/catalog", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("../connection/catalog", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { environmentCatalog: { catalogValueAtom: Atom.make({ isReady: false }) } };
 });
 
-vi.mock("../state/presentation", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("../state/presentation", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     environmentPresentations: { presentationsAtom: Atom.make(new Map<string, unknown>()) },
   };
 });
 
-vi.mock("../state/shell", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const Option = await import("effect/Option");
+rs.mock("../state/shell", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const Option = require("effect/Option") as typeof import("effect/Option");
   return {
     environmentShell: {
       stateValueAtom: Atom.family((_id: string) =>
@@ -64,11 +64,11 @@ vi.mock("../state/shell", async () => {
   };
 });
 
-vi.mock("../state/server", () => ({
+rs.mock("../state/server", () => ({
   serverEnvironment: { refreshProviders: { label: "Refresh providers" } },
 }));
 
-vi.mock("@t3tools/client-runtime/state/runtime", () => ({
+rs.mock("@t3tools/client-runtime/state/runtime", () => ({
   runAtomCommand: (
     _registry: unknown,
     _command: unknown,

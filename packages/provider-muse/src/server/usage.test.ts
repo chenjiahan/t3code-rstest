@@ -10,14 +10,14 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { ProviderHost } from "@t3tools/provider-core/server/ProviderHost";
-import { it } from "@effect/vitest";
-import { describe, expect, vi } from "vite-plus/test";
+import { it } from "effect-rstest";
+import { describe, expect, rs } from "@rstest/core";
 import { MuseSettings } from "../settings.ts";
 import * as MuseSdk from "./sdk.ts";
 import * as MuseUsageHome from "./MuseUsageHome.ts";
 import { museUsageFormat, museUsageReader } from "./usage.ts";
 
-vi.mock("./sdk.ts", { spy: true });
+rs.mock("./sdk.ts", { spy: true });
 
 const entry = () => ({
   schema_version: 1,
@@ -92,8 +92,8 @@ describe("Muse history discovery", () => {
     (xdg) =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const close = vi.fn(async () => {});
-        using create = vi.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
+        const close = rs.fn(async () => {});
+        using create = rs.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
           Effect.succeed({
             initializeResult: { grantedCapabilities: [], museHome: "/native/configured-home" },
             close,
@@ -137,7 +137,7 @@ describe("Muse history discovery", () => {
 
   it.effect("reports no history without starting Muse when its CLI is not installed", () =>
     Effect.gen(function* () {
-      using create = vi.spyOn(MuseSdk, "createMuseSdkHostEffect");
+      using create = rs.spyOn(MuseSdk, "createMuseSdkHostEffect");
       if (museUsageReader.kind !== "transcripts") throw new Error("Expected a transcript reader");
       const directories = yield* museUsageReader.directories(
         {
@@ -161,8 +161,8 @@ describe("Muse history discovery", () => {
     () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const close = vi.fn(async () => {});
-        using create = vi.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
+        const close = rs.fn(async () => {});
+        using create = rs.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
           Effect.succeed({
             initializeResult: { museHome: "/native/home" },
             close,
@@ -217,7 +217,7 @@ describe("Muse history discovery", () => {
         paths: { baseDir: stateDir, stateDir },
       } as unknown as ProviderHost["Service"]);
 
-      using create = vi.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
+      using create = rs.spyOn(MuseSdk, "createMuseSdkHostEffect").mockReturnValue(
         Effect.succeed({
           initializeResult: { museHome },
           close: async () => {},

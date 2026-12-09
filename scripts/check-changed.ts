@@ -294,12 +294,14 @@ export const comparisonBase = Effect.fn("checkChanged.comparisonBase")(function*
 // CI's lint and knip also read Astro components' frontmatter.
 const CODE = /\.(?:[cm]?[jt]sx?|astro)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
-// CI runs the .github/scripts tests with `node --test`; vitest passes a failing node:test file.
+// CI runs .github/scripts with node:test and the Web browser project with Chromium.
+const CHROMIUM_TEST = /^apps\/web\/.*\.browser\.test\.tsx?$/;
 const NODE_TEST = /^\.github[/\\]scripts[/\\]/;
 export const splitTests = (tests: Iterable<string>) => {
   const all = [...new Set([...tests].map((file) => file.replaceAll("\\", "/")))];
   return {
-    vitestTests: all.filter((file) => !NODE_TEST.test(file)),
+    rstestTests: all.filter((file) => !NODE_TEST.test(file) && !CHROMIUM_TEST.test(file)),
+    browserTests: all.filter((file) => CHROMIUM_TEST.test(file)),
     nodeTests: all.filter((file) => NODE_TEST.test(file)),
   };
 };
@@ -515,7 +517,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
-  const { vitestTests, nodeTests } = splitTests(tests);
+  const { rstestTests, browserTests, nodeTests } = splitTests(tests);
 
   // React Compiler coverage compiles every client source file, so run only the
   // changed files' cases, in one extra step: a -t filter in the main test step
@@ -654,16 +656,26 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           },
         ]
       : []),
-    // From the repo root, the root vite.config.ts hands each file to its package's config.
-    ...(vitestTests.length > 0
+    // Each runner dispatches the selected files to its package projects.
+    ...(rstestTests.length > 0
       ? [
           {
-            ...command(`test (${vitestTests.length} files)`, [
-              "test",
+            ...command(`test (${rstestTests.length} files)`, [
+              "exec",
+              "--",
+              "rstest",
               "run",
               "--passWithNoTests",
-              ...vitestTests,
+              ...rstestTests,
             ]),
+            serial: true,
+          },
+        ]
+      : []),
+    ...(browserTests.length > 0
+      ? [
+          {
+            ...command(`browser (${browserTests.length} files)`, ["test", "run", ...browserTests]),
             serial: true,
           },
         ]
@@ -682,7 +694,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       ? [
           {
             ...command(`react compiler (${compilerFiles} files)`, [
-              "test",
+              "exec",
+              "--",
+              "rstest",
               "run",
               ...compilerApps.map((app) => app.test),
               "-t",

@@ -8,7 +8,7 @@ import {
   type OrchestrationV2ThreadDetailSnapshot,
   type OrchestrationV2ThreadStreamItem,
 } from "@t3tools/contracts";
-import { afterEach, describe, expect, it, vi } from "@effect/vitest";
+import { afterEach, describe, expect, it, rs } from "effect-rstest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -264,8 +264,8 @@ function currentThread(
 
 describe("createEnvironmentThreadStateAtoms", () => {
   afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    rs.useRealTimers();
+    rs.restoreAllMocks();
   });
 
   it.effect("keeps warm data and resumes a completed cursor without loading another snapshot", () =>

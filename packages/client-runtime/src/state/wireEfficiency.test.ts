@@ -1,8 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off - Writes optional benchmark reports and JSON artifacts in Node.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import {
   CheckpointId,
   CheckpointRef,
@@ -392,7 +392,7 @@ const measureDiffPatchRefetchesOnUnchangedPreview = Effect.fn(
   "WireEfficiency.measureDiffPatchRefetchesOnUnchangedPreview",
 )(function* () {
   let now = 0;
-  using _now = vi.spyOn(Date, "now").mockImplementation(() => now);
+  using _now = rs.spyOn(Date, "now").mockImplementation(() => now);
   const filePaths = Array.from({ length: 5 }, (_, index) => `src/module-${index}.ts`);
   let previewReads = 0;
   let patchReads = 0;
@@ -877,7 +877,7 @@ const measureClientStreamAcks = Effect.fn("WireEfficiency.measureClientStreamAck
 const measureThreadVisitDispatchesPer60sStream = Effect.fn(
   "WireEfficiency.measureThreadVisitDispatchesPer60sStream",
 )(function* () {
-  vi.useFakeTimers({ now: Date.UTC(2026, 5, 20, 0, 0, 0) });
+  rs.useFakeTimers({ now: Date.UTC(2026, 5, 20, 0, 0, 0) });
   const threadId = ThreadId.make("thread-wire-efficiency-visits");
   const ref = { environmentId: ENV_ID, threadId };
   const atSeconds = (seconds: number) =>
@@ -918,10 +918,10 @@ const measureThreadVisitDispatchesPer60sStream = Effect.fn(
     const initialVisit = yield* Queue.take(visitQueue);
     expect(initialVisit.opened).toBe(true);
     expect(initialVisit.visitedAt).toBe(atSeconds(0));
-    yield* Effect.promise(() => vi.advanceTimersByTimeAsync(0));
+    yield* Effect.promise(() => rs.advanceTimersByTimeAsync(0));
 
     for (let seconds = 5; seconds <= 60; seconds += 5) {
-      yield* Effect.promise(() => vi.advanceTimersByTimeAsync(5_000));
+      yield* Effect.promise(() => rs.advanceTimersByTimeAsync(5_000));
       const latestRecorded = dispatches.at(-1)?.visitedAt ?? null;
       expect(latestRecorded).not.toBeNull();
       registry.set(shellAtom, {
@@ -931,7 +931,7 @@ const measureThreadVisitDispatchesPer60sStream = Effect.fn(
         lastVisitedAt: latestRecorded,
         latestRun: { completedAt: null },
       });
-      yield* Effect.promise(() => vi.advanceTimersByTimeAsync(0));
+      yield* Effect.promise(() => rs.advanceTimersByTimeAsync(0));
     }
 
     const remainingVisits = yield* Queue.takeAll(visitQueue);
@@ -942,7 +942,7 @@ const measureThreadVisitDispatchesPer60sStream = Effect.fn(
       Effect.sync(() => {
         unmount();
         registry.dispose();
-        vi.useRealTimers();
+        rs.useRealTimers();
       }),
     ),
   );

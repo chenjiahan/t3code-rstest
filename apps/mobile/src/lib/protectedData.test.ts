@@ -1,24 +1,24 @@
 import * as Effect from "effect/Effect";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
-const mocks = vi.hoisted(() => ({
+const mocks = rs.hoisted(() => ({
   appState: "background" as string | null,
   nativeCheckSupported: true,
   platform: "ios",
   subscribed: Promise.withResolvers<void>(),
   listeners: new Set<(state: string) => void>(),
-  isProtectedDataAvailable: vi.fn<() => Promise<boolean>>(),
-  readStorage: vi.fn<() => Promise<void>>(),
+  isProtectedDataAvailable: rs.fn<() => Promise<boolean>>(),
+  readStorage: rs.fn<() => Promise<void>>(),
 }));
 
-vi.mock("expo", () => ({
+rs.mock("expo", () => ({
   requireOptionalNativeModule: () => ({
     ...(mocks.nativeCheckSupported && {
       isProtectedDataAvailable: mocks.isProtectedDataAvailable,
     }),
   }),
 }));
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   Platform: {
     get OS() {
       return mocks.platform;
@@ -36,33 +36,33 @@ vi.mock("react-native", () => ({
   },
 }));
 
-vi.mock("../persistence/layer", async () => {
-  const Effect = await import("effect/Effect");
-  const Layer = await import("effect/Layer");
+rs.mock("../persistence/layer", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
+  const Layer = require("effect/Layer") as typeof import("effect/Layer");
   return { layer: Layer.effectDiscard(Effect.promise(mocks.readStorage)) };
 });
-vi.mock("../features/cloud/dpop", async () => ({
-  layer: (await import("effect/Layer")).empty,
+rs.mock("../features/cloud/dpop", () => ({
+  layer: (require("effect/Layer") as typeof import("effect/Layer")).empty,
 }));
-vi.mock("../features/cloud/managedRelayLayer", async () => {
-  const Layer = await import("effect/Layer");
+rs.mock("../features/cloud/managedRelayLayer", () => {
+  const Layer = require("effect/Layer") as typeof import("effect/Layer");
   return { layer: () => Layer.empty };
 });
-vi.mock("../features/cloud/publicConfig", () => ({
+rs.mock("../features/cloud/publicConfig", () => ({
   resolveCloudPublicConfig: () => ({ relay: { url: null } }),
 }));
-vi.mock("../features/observability/tracing", async () => ({
-  layer: (await import("effect/Layer")).empty,
+rs.mock("../features/observability/tracing", () => ({
+  layer: (require("effect/Layer") as typeof import("effect/Layer")).empty,
 }));
-vi.mock("@t3tools/client-runtime/rpc", async () => {
-  const Layer = await import("effect/Layer");
+rs.mock("@t3tools/client-runtime/rpc", () => {
+  const Layer = require("effect/Layer") as typeof import("effect/Layer");
   return { layerRemoteHttpClient: () => Layer.empty };
 });
 
 let runtime: typeof import("./runtime").runtime | undefined;
 
 beforeEach(() => {
-  vi.resetModules();
+  rs.resetModules();
   mocks.appState = "background";
   mocks.nativeCheckSupported = true;
   mocks.platform = "ios";

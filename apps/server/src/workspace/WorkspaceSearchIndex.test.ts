@@ -1,13 +1,13 @@
 import { FileFinder, type GrepResult } from "@ff-labs/fff-node";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { afterEach, expect, it } from "@effect/vitest";
+import { afterEach, expect, it } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import { ChildProcessSpawner } from "effect/process";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
@@ -15,7 +15,7 @@ import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
 const testLayer = VcsProcess.layer.pipe(Layer.provideMerge(NodeServices.layer));
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  rs.restoreAllMocks();
 });
 
 it.live("answers content searches with git grep while a slow content index builds", () =>
@@ -54,7 +54,7 @@ it.live("answers content searches with git grep while a slow content index build
     yield* fileSystem.writeFileString(path.join(cwd, "out/deep/g.txt"), "needle\n");
 
     let isWarmupComplete = false;
-    const grep = vi.fn(async () => ({
+    const grep = rs.fn(async () => ({
       ok: true as const,
       value: {
         items: [],
@@ -66,8 +66,8 @@ it.live("answers content searches with git grep while a slow content index build
       } satisfies GrepResult,
     }));
     const finder = {
-      destroy: vi.fn(),
-      waitForIndexReady: vi.fn(async () => ({ ok: true as const, value: false })),
+      destroy: rs.fn(),
+      waitForIndexReady: rs.fn(async () => ({ ok: true as const, value: false })),
       getScanProgressAsync: async () => ({
         ok: true as const,
         value: { isScanning: false, isWarmupComplete },
@@ -77,9 +77,9 @@ it.live("answers content searches with git grep while a slow content index build
     } as unknown as FileFinder;
     const noPcreFinder = {
       ...finder,
-      waitForIndexReady: vi.fn(async () => ({ ok: true as const, value: true })),
+      waitForIndexReady: rs.fn(async () => ({ ok: true as const, value: true })),
     } as unknown as FileFinder;
-    vi.spyOn(FileFinder, "create")
+    rs.spyOn(FileFinder, "create")
       .mockReturnValueOnce({ ok: true, value: finder })
       .mockReturnValueOnce({ ok: true, value: noPcreFinder })
       .mockReturnValueOnce({ ok: true, value: noPcreFinder })
@@ -251,9 +251,9 @@ it.live("answers content searches with git grep while a slow content index build
     yield* fileSystem.remove(path.join(cwd, "src/latin1.ts"));
     // Outside a UTF-8 locale, git's `.` matches one byte of `中`.
     yield* fileSystem.writeFileString(path.join(cwd, "src/cjk.ts"), "x中 y\n");
-    vi.stubEnv("LC_ALL", "C");
+    rs.stubEnv("LC_ALL", "C");
     const partialCharacter = yield* search({ query: "x.", wholeWord: true, useRegex: true }).pipe(
-      Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())),
+      Effect.ensuring(Effect.sync(() => rs.unstubAllEnvs())),
     );
     expect(partialCharacter.matches.map((match) => [match.path, match.matchRanges])).toEqual([
       ["src/cjk.ts", [{ start: 0, end: 2 }]],
@@ -341,8 +341,8 @@ it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
         yield* fs.makeDirectory(path.join(home, "OneDrive", "Remix"), { recursive: true });
         yield* fs.writeFileString(path.join(home, "OneDrive", "Remix", "part.stl"), "solid part\n");
         yield* Effect.acquireRelease(
-          Effect.sync(() => vi.stubEnv("HOME", home)),
-          () => Effect.sync(() => vi.unstubAllEnvs()),
+          Effect.sync(() => rs.stubEnv("HOME", home)),
+          () => Effect.sync(() => rs.unstubAllEnvs()),
         );
 
         const result = yield* WorkspaceSearchIndex.make(home).pipe(
@@ -602,8 +602,8 @@ it.live(
       yield* fileSystem.writeFileString(path.join(cwd, "out/dense.ts"), "igncap\n".repeat(150));
       yield* fileSystem.writeFileString(path.join(cwd, "other.ts"), "overcap\nexactcap\nigncap\n");
 
-      const create = vi.spyOn(FileFinder, "create");
-      const scanProgress = vi
+      const create = rs.spyOn(FileFinder, "create");
+      const scanProgress = rs
         .spyOn(FileFinder.prototype, "getScanProgressAsync")
         .mockResolvedValue({
           ok: true,
@@ -614,7 +614,7 @@ it.live(
             isWarmupComplete: false,
           },
         });
-      const grep = vi.spyOn(FileFinder.prototype, "grepAsync");
+      const grep = rs.spyOn(FileFinder.prototype, "grepAsync");
       const searchIndex = yield* WorkspaceSearchIndex.make(cwd, "content");
       const search = (query: string, wholeWordRegex = false) =>
         searchIndex.searchContents({

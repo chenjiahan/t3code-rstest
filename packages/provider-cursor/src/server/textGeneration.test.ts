@@ -1,26 +1,26 @@
 import type { RunResult } from "@cursor/sdk";
 import { ProviderInstanceId, TextGenerationError } from "@t3tools/contracts";
 import { CursorSettings } from "../settings.ts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { createModelSelection } from "@t3tools/shared/model";
-import { beforeEach, vi } from "vite-plus/test";
+import { beforeEach, rs } from "@rstest/core";
 
 import { makeCursorTextGeneration } from "./textGeneration.ts";
 import * as CursorSdk from "./CursorSdk.ts";
 
-const cursorSdkMock = vi.hoisted(() => ({
-  create: vi.fn<(options: unknown) => Promise<unknown>>(),
-  send: vi.fn<(prompt: string) => Promise<unknown>>(),
-  close: vi.fn(),
-  cancel: vi.fn(async () => {}),
-  storeOpen: vi.fn<(options: unknown) => Promise<unknown>>(),
-  storeDispose: vi.fn(async () => {}),
-  prompt: vi.fn<(prompt: string, options: unknown) => Promise<RunResult>>(async () => ({
+const cursorSdkMock = rs.hoisted(() => ({
+  create: rs.fn<(options: unknown) => Promise<unknown>>(),
+  send: rs.fn<(prompt: string) => Promise<unknown>>(),
+  close: rs.fn(),
+  cancel: rs.fn(async () => {}),
+  storeOpen: rs.fn<(options: unknown) => Promise<unknown>>(),
+  storeDispose: rs.fn(async () => {}),
+  prompt: rs.fn<(prompt: string, options: unknown) => Promise<RunResult>>(async () => ({
     id: "run-cursor-text-generation-test",
     status: "finished",
     result:
@@ -28,10 +28,10 @@ const cursorSdkMock = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("./sdk.ts", () => ({
+rs.mock("./sdk.ts", () => ({
   loadCursorSdk: () => ({
     Agent: { create: cursorSdkMock.create },
-    createAgentPlatform: vi.fn(),
+    createAgentPlatform: rs.fn(),
   }),
   loadCursorSqlite: () => ({ SqliteLocalAgentStore: { open: cursorSdkMock.storeOpen } }),
 }));
@@ -321,7 +321,7 @@ describe("CursorTextGeneration", () => {
 
   it.effect("delegates to sdkRunner.textGenerate without loading the in-process SDK", () =>
     Effect.gen(function* () {
-      const textGenerate = vi.fn(() =>
+      const textGenerate = rs.fn(() =>
         Effect.succeed({
           id: "run-worker-title",
           status: "finished",

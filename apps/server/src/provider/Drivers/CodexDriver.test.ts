@@ -1,3 +1,5 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off - the partial mock delegates to the real Node module.
+import * as actualNodeFs from "node:fs" with { rstest: "importActual" };
 import * as CodexInstallation from "../CodexInstallation.ts";
 import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
@@ -6,7 +8,7 @@ import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodePath from "node:path";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import { EnvironmentId, ProviderInstanceId, ProviderSessionId, ThreadId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
@@ -25,7 +27,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as BackgroundPolicy from "../../background/BackgroundPolicy.ts";
 import * as ServerConfig from "../../config.ts";
@@ -115,12 +117,12 @@ const fromTimer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.delay("1 millis"), Effect.forkChild);
 
 // Parent folders registered here are watched silently; a test reports their changes itself.
-const parentWatches = vi.hoisted(
+const parentWatches = rs.hoisted(
   () => new Map<string, ((event: string, filename: string | null) => void) | undefined>(),
 );
 
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
+rs.mock("node:fs", () => {
+  const actual = actualNodeFs;
   const watch = (...args: Parameters<typeof actual.watch>) => {
     const [path, listener] = args;
     if (typeof path !== "string" || !parentWatches.has(path)) return actual.watch(...args);
@@ -563,17 +565,16 @@ it.layer(layerTest)("CodexDriver", (it) => {
     );
   }
 
-  it.effect.each([
-    {
-      name: "conventional shim",
-      dataRoot: "mise",
-      commandName: "codex",
-      version: "0.153.4",
-      nodeFirst: false,
-    },
-  ])(
-    "does not mistake Homebrew mise for Codex's installer: $name",
-    (fixture) =>
+  const miseFixture = {
+    name: "conventional shim",
+    dataRoot: "mise",
+    commandName: "codex",
+    version: "0.153.4",
+    nodeFirst: false,
+  };
+  it.effect.skipIf(windowsHost)(
+    `does not mistake Homebrew mise for Codex's installer: ${miseFixture.name}`,
+    () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const tempDir = yield* fs
@@ -582,7 +583,7 @@ it.layer(layerTest)("CodexDriver", (it) => {
         const brewPrefix = NodePath.join(tempDir, "homebrew");
         const brewPath = NodePath.join(brewPrefix, "bin", "brew");
         const misePath = NodePath.join(brewPrefix, "Cellar", "mise", "2026.9.1", "bin", "mise");
-        const shimDir = NodePath.join(tempDir, fixture.dataRoot, "shims");
+        const shimDir = NodePath.join(tempDir, miseFixture.dataRoot, "shims");
         const npmPrefix = NodePath.join(tempDir, "mise", "installs", "node", "24.13.0");
         const npmBin = NodePath.join(npmPrefix, "bin");
         const npmPath = NodePath.join(npmBin, "npm");
@@ -602,10 +603,10 @@ it.layer(layerTest)("CodexDriver", (it) => {
         }
         yield* fs.makeDirectory(shimDir, { recursive: true });
         yield* fs.makeDirectory(npmBin, { recursive: true });
-        yield* fs.symlink(misePath, NodePath.join(shimDir, fixture.commandName));
-        yield* fs.symlink(npmEntry, NodePath.join(npmBin, fixture.commandName));
+        yield* fs.symlink(misePath, NodePath.join(shimDir, miseFixture.commandName));
+        yield* fs.symlink(npmEntry, NodePath.join(npmBin, miseFixture.commandName));
         const lookupPath = [
-          ...(fixture.nodeFirst ? [npmBin, shimDir] : [shimDir, npmBin]),
+          ...(miseFixture.nodeFirst ? [npmBin, shimDir] : [shimDir, npmBin]),
           NodePath.dirname(brewPath),
         ].join(NodePath.delimiter);
         const probes: Array<ReadonlyArray<string>> = [];
@@ -630,7 +631,10 @@ it.layer(layerTest)("CodexDriver", (it) => {
             ChildProcessSpawner.makeHandle({
               pid: ChildProcessSpawner.ProcessId(1),
               exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
-              exitStatus: Effect.succeed({ _tag: "Exited", code: ChildProcessSpawner.ExitCode(0) }),
+              exitStatus: Effect.succeed({
+                _tag: "Exited",
+                code: ChildProcessSpawner.ExitCode(0),
+              }),
               isRunning: Effect.succeed(false),
               kill: () => Effect.void,
               unref: Effect.succeed(Effect.void),
@@ -650,7 +654,7 @@ it.layer(layerTest)("CodexDriver", (it) => {
           environment: [{ name: "PATH", value: lookupPath, sensitive: false }],
           config: {
             ...CodexDriver.defaultConfig(),
-            binaryPath: fixture.commandName,
+            binaryPath: miseFixture.commandName,
             homePath: NodePath.join(tempDir, "codex-home"),
           },
         }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, metadataSpawner));
@@ -668,17 +672,17 @@ it.layer(layerTest)("CodexDriver", (it) => {
         expect(
           createProviderVersionAdvisory({
             driver: CodexDriver.driverKind,
-            currentVersion: fixture.version,
+            currentVersion: miseFixture.version,
             latestVersion,
             maintenanceCapabilities: capabilities,
           }),
         ).toMatchObject({
-          status: fixture.version === "0.153.4" ? "current" : "behind_latest",
-          currentVersion: fixture.version,
+          status: miseFixture.version === "0.153.4" ? "current" : "behind_latest",
+          currentVersion: miseFixture.version,
           latestVersion: "0.153.4",
-          canUpdate: fixture.nodeFirst,
+          canUpdate: miseFixture.nodeFirst,
         });
-        if (fixture.nodeFirst) {
+        if (miseFixture.nodeFirst) {
           expect(capabilities.update).toMatchObject({
             executable: "npm",
             args: expect.arrayContaining([
@@ -691,7 +695,6 @@ it.layer(layerTest)("CodexDriver", (it) => {
           expect(capabilities.update).toBeNull();
         }
       }),
-    { skip: windowsHost },
   );
 
   it.effect("probes again when auth.json in the Codex home changes", () =>

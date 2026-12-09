@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it, vi } from "vite-plus/test";
-import { it as effectIt } from "@effect/vitest";
+import { expect, it, rs } from "@rstest/core";
+import { it as effectIt } from "effect-rstest";
 import {
   CheckpointScopeId,
   CommandId,
@@ -156,13 +156,13 @@ function startWithMissingWorktree(
     turnItems: [],
   } as unknown as OrchestrationV2ThreadProjection;
   let projectionReadCount = 0;
-  const writeIfRunCurrent = vi.fn(() =>
+  const writeIfRunCurrent = rs.fn(() =>
     Effect.succeed({ committed: true, storedEvents: [] } as never),
   );
-  const startRootRun = vi.fn(() => Effect.void);
-  const pruneWorktrees = vi.fn(() => Effect.void);
+  const startRootRun = rs.fn(() => Effect.void);
+  const pruneWorktrees = rs.fn(() => Effect.void);
   let worktreeExists = false;
-  const createWorktree = vi.fn(() =>
+  const createWorktree = rs.fn(() =>
     createWorktreeFailure === undefined
       ? Effect.sync(() => {
           worktreeExists = true;
@@ -170,7 +170,7 @@ function startWithMissingWorktree(
         })
       : Effect.fail(createWorktreeFailure),
   );
-  const listLocalBranchNames = vi.fn(() => Effect.succeed(["feature/restore"]));
+  const listLocalBranchNames = rs.fn(() => Effect.succeed(["feature/restore"]));
   const layer = ProviderTurnStart.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -323,8 +323,8 @@ it.each([
   expect(harness.createWorktree).toHaveBeenCalledTimes(input.recreated ? 1 : 0);
 });
 
-const restoreLeaseExists = vi.fn(() => Effect.succeed(false));
-const restoreLeaseCreateWorktree = vi.fn(() => Effect.succeed({} as never));
+const restoreLeaseExists = rs.fn(() => Effect.succeed(false));
+const restoreLeaseCreateWorktree = rs.fn(() => Effect.succeed({} as never));
 const restoreLeaseFiles = new Set<string>();
 // Each build is a server start over the same disk.
 const layerRestoreLeaseTest = () =>
@@ -399,7 +399,7 @@ effectIt.effect("hands a checkout left by a failed recreate to the next restore 
   const worktreePath = `${managedWorktreesDir}/project/feature-restore`;
   let checkedOut = false;
   const pendingSetupMarkers = new Set<string>();
-  const createWorktree = vi.fn(() => {
+  const createWorktree = rs.fn(() => {
     checkedOut = true;
     return Effect.fail(
       new GitCommandError({
@@ -481,7 +481,7 @@ it.each([
     recreated: false,
   },
 ])("recreates a pruned No project folder only $label", async (input) => {
-  const makeDirectory = vi.fn(() => Effect.void);
+  const makeDirectory = rs.fn(() => Effect.void);
   await Effect.gen(function* () {
     const { restore } = yield* ThreadWorktreeRestore;
     yield* restore({
@@ -1138,7 +1138,7 @@ function makeLocalCommandHarness(input: {
     input.previousTurn.turnStatus === "running" &&
     !input.previousTurn.differentThread &&
     input.previousTurn.liveSession !== false;
-  const interruptTurn = vi.fn((request: ProviderAdapter.ProviderAdapterV2InterruptInput) =>
+  const interruptTurn = rs.fn((request: ProviderAdapter.ProviderAdapterV2InterruptInput) =>
     Effect.gen(function* () {
       expect(request.providerTurnId).toBe(previousTurnId);
       expect(request.providerThread.id).toBe(providerThreadId);
@@ -1165,7 +1165,7 @@ function makeLocalCommandHarness(input: {
       ),
     };
   };
-  const ensureThread = vi.fn(() =>
+  const ensureThread = rs.fn(() =>
     Effect.sync(() => {
       if (input.interruptRunBeforeOpenFailure === true) interruptRun();
     }).pipe(
@@ -1180,7 +1180,7 @@ function makeLocalCommandHarness(input: {
       ),
     ),
   );
-  const fallbackEnsureThread = vi.fn(() => Effect.succeed(providerThread));
+  const fallbackEnsureThread = rs.fn(() => Effect.succeed(providerThread));
   const providerSession = {
     id: providerSessionId,
     driver: providerThread.driver,
@@ -1221,7 +1221,7 @@ function makeLocalCommandHarness(input: {
       ),
     ensureThread: fallbackEnsureThread,
   };
-  const startTurn = vi.fn((_turn: ProviderAdapter.ProviderAdapterV2TurnInput) => Effect.void);
+  const startTurn = rs.fn((_turn: ProviderAdapter.ProviderAdapterV2TurnInput) => Effect.void);
   const sideChatThread = {
     ...providerThread,
     nativeThreadRef: {
@@ -1230,7 +1230,7 @@ function makeLocalCommandHarness(input: {
       strength: "strong" as const,
     },
   };
-  const forkThread = vi.fn<ProviderAdapter.ProviderAdapterV2SessionRuntime["forkThread"]>(() =>
+  const forkThread = rs.fn<ProviderAdapter.ProviderAdapterV2SessionRuntime["forkThread"]>(() =>
     Effect.succeed(sideChatThread),
   );
   const sideChatSession = {
@@ -1245,7 +1245,7 @@ function makeLocalCommandHarness(input: {
       : (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) =>
           startTurn(ProviderAdapter.resumeTurnInput(input)),
   };
-  const open = vi.fn(() =>
+  const open = rs.fn(() =>
     input.sideChat !== undefined
       ? Effect.succeed(sideChatSession as never)
       : input.interruptOpen === true
@@ -1277,7 +1277,7 @@ function makeLocalCommandHarness(input: {
                   } as never)
                 : Effect.die("A local command must not open a native session."),
   );
-  const startRootRun = vi.fn<
+  const startRootRun = rs.fn<
     (
       input: RunExecutionService.RunExecutionServiceV2StartRootRunInput,
     ) => Effect.Effect<void, RunExecutionService.RunExecutionServiceV2Error>
@@ -1304,7 +1304,7 @@ function makeLocalCommandHarness(input: {
         )
       : Effect.void,
   );
-  const tryHandlePromptCommand = vi.fn(() =>
+  const tryHandlePromptCommand = rs.fn(() =>
     input.logoutFailure === undefined
       ? Effect.succeed(true)
       : Effect.fail(
@@ -1315,7 +1315,7 @@ function makeLocalCommandHarness(input: {
           }),
         ),
   );
-  const writeIfRunCurrent = vi.fn<EventSink.EventSinkV2["Service"]["writeIfRunCurrent"]>(
+  const writeIfRunCurrent = rs.fn<EventSink.EventSinkV2["Service"]["writeIfRunCurrent"]>(
     ({ events: incoming, activeAttemptId, expectedStatus }) =>
       "writeFailure" in input
         ? Effect.fail(
@@ -1340,23 +1340,23 @@ function makeLocalCommandHarness(input: {
             return { committed, storedEvents: [] };
           }),
   );
-  const resolveRuntimePolicy = vi.fn(
+  const resolveRuntimePolicy = rs.fn(
     ({ thread }: Parameters<RuntimePolicy.RuntimePolicyV2Shape["resolve"]>[0]) =>
       Effect.succeed({
         cwd: thread.worktreePath ?? "/tmp/native-account-command",
         runtimeMode: thread.runtimeMode,
       } as never),
   );
-  const updateWorktreeSubmodules = vi.fn<
+  const updateWorktreeSubmodules = rs.fn<
     GitWorkflow.GitWorkflowService["Service"]["updateWorktreeSubmodules"]
   >(() => Effect.void);
-  const createWorktree = vi.fn<GitWorkflow.GitWorkflowService["Service"]["createWorktree"]>(() =>
+  const createWorktree = rs.fn<GitWorkflow.GitWorkflowService["Service"]["createWorktree"]>(() =>
     Effect.succeed({} as never),
   );
-  const getThreadRecords = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getThreadRecords"]>((id) =>
+  const getThreadRecords = rs.fn<ProjectionStore.ProjectionStoreV2Shape["getThreadRecords"]>((id) =>
     Effect.succeed(id === parentThreadId ? parentRecords : projection),
   );
-  const prepareProviderHandoff = vi.fn<
+  const prepareProviderHandoff = rs.fn<
     ContextHandoffService.ContextHandoffServiceV2["Service"]["prepareProviderHandoff"]
   >((handoff) =>
     input.sideChat?.nativeForkFrom === undefined
@@ -1371,7 +1371,7 @@ function makeLocalCommandHarness(input: {
           updatedAt: handoff.createdAt,
         }),
   );
-  const getTurnStartContext = vi.fn(() =>
+  const getTurnStartContext = rs.fn(() =>
     Effect.succeed({
       ...projection,
       routableSubagents: (projection.subagents ?? [])
@@ -1389,7 +1389,7 @@ function makeLocalCommandHarness(input: {
       ),
     }),
   );
-  const getInheritedBackgroundTurnItems = vi.fn<
+  const getInheritedBackgroundTurnItems = rs.fn<
     ProjectionStore.ProjectionStoreV2Shape["getInheritedBackgroundTurnItems"]
   >((params) =>
     input.recoveryReadFailure !== undefined
@@ -1410,18 +1410,18 @@ function makeLocalCommandHarness(input: {
           }),
         ),
   );
-  const getThread = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getThread"]>(() =>
+  const getThread = rs.fn<ProjectionStore.ProjectionStoreV2Shape["getThread"]>(() =>
     Effect.as(failReadIfRunning, projection.thread),
   );
-  const getRun = vi.fn<ProjectionStore.ProjectionStoreV2Shape["getRun"]>((_threadId, id) =>
+  const getRun = rs.fn<ProjectionStore.ProjectionStoreV2Shape["getRun"]>((_threadId, id) =>
     Effect.as(
       failReadIfRunning,
       projection.runs.find((candidate) => candidate.id === id),
     ),
   );
   const recreatedBeforeDispatch = { pending: input.recreatedBeforeDispatch === true };
-  const markSetupPending = vi.fn(() => Effect.void);
-  const setupDone = vi.fn<ThreadWorktreeRestore["Service"]["setupDone"]>(() => Effect.void);
+  const markSetupPending = rs.fn(() => Effect.void);
+  const setupDone = rs.fn<ThreadWorktreeRestore["Service"]["setupDone"]>(() => Effect.void);
   const layer = ProviderTurnStart.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -2000,7 +2000,7 @@ effectIt.effect("runs setup for a worktree a send recreated before dispatch", ()
     const worktreesDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-sent-setup-" });
     const worktreePath = path.join(worktreesDir, "project", "restore");
     yield* fileSystem.makeDirectory(path.join(worktreePath, ".git"), { recursive: true });
-    const runSetup = vi.fn(() => Effect.succeed({ status: "no-script" as const }));
+    const runSetup = rs.fn(() => Effect.succeed({ status: "no-script" as const }));
     const harness = makeLocalCommandHarness({
       text: "Continue",
       worktreesDir,
@@ -2649,9 +2649,9 @@ effectIt.effect.each([
     const harness = makeLocalCommandHarness({ text: "Continue" });
     const projection = harness.projection();
     const providerThread = projection.providerThreads[0]!;
-    const ensureThread = vi.fn(() => Effect.succeed(providerThread));
-    const resumeThread = vi.fn(() => Effect.succeed(providerThread));
-    const forkThread = vi.fn(() => Effect.succeed(providerThread));
+    const ensureThread = rs.fn(() => Effect.succeed(providerThread));
+    const resumeThread = rs.fn(() => Effect.succeed(providerThread));
+    const forkThread = rs.fn(() => Effect.succeed(providerThread));
     harness.open.mockReturnValue(
       (boundary === "session opening" ? gate : Effect.void).pipe(
         Effect.as({

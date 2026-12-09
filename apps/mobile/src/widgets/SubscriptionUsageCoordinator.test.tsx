@@ -1,8 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
-const harness = vi.hoisted(() => ({
+const harness = rs.hoisted(() => ({
   installed: false,
   published: [] as unknown[],
   republishedActivity: 0,
@@ -14,15 +14,15 @@ const harness = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   Platform: { OS: "ios" },
 }));
 
-vi.mock("expo-linking", () => ({
+rs.mock("expo-linking", () => ({
   createURL: (path: string) => `t3://${path}`,
 }));
 
-vi.mock("../features/settings/appearance/AppearancePreferencesProvider", () => ({
+rs.mock("../features/settings/appearance/AppearancePreferencesProvider", () => ({
   useAppearancePreferences: () => ({
     themeMode: "dark",
     themeAppearance: "dark",
@@ -46,8 +46,8 @@ vi.mock("../features/settings/appearance/AppearancePreferencesProvider", () => (
   }),
 }));
 
-vi.mock("../connection/catalog", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("../connection/catalog", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     environmentCatalog: {
       catalogValueAtom: Atom.make({ isReady: true }),
@@ -55,8 +55,8 @@ vi.mock("../connection/catalog", async () => {
   };
 });
 
-vi.mock("../state/presentation", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("../state/presentation", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     environmentPresentations: {
       presentationsWithProvidersAtom: Atom.make(new Map()),
@@ -64,20 +64,20 @@ vi.mock("../state/presentation", async () => {
   };
 });
 
-vi.mock("./publishAgentActivityWidget", () => ({
+rs.mock("./publishAgentActivityWidget", () => ({
   republishAgentActivityWidget: async () => {
     harness.republishedActivity += 1;
   },
 }));
 
-vi.mock("./publishSubscriptionUsage", () => ({
+rs.mock("./publishSubscriptionUsage", () => ({
   publishSubscriptionUsage: async (snapshot: unknown) => {
     harness.published.push(snapshot);
   },
 }));
 
-vi.mock("./subscriptionUsageWidgetPresence", async () => {
-  const { useSyncExternalStore } = await import("react");
+rs.mock("./subscriptionUsageWidgetPresence", () => {
+  const { useSyncExternalStore } = require("react") as typeof import("react");
   return {
     useSubscriptionUsageWidgetInstalled: () =>
       useSyncExternalStore(

@@ -1,23 +1,17 @@
 import { EnvironmentId, type ProjectReadFileResult } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { describe, expect, it, rs } from "@rstest/core";
 
-const projectFile = vi.hoisted(async () => {
-  const { AsyncResult, Atom } = await import("effect/reactivity");
-  return {
-    query: Atom.make<AsyncResult.AsyncResult<ProjectReadFileResult, never>>(AsyncResult.initial()),
-  };
-});
+const projectFile = { query: Atom.make<AsyncResult.AsyncResult<ProjectReadFileResult, never>>(AsyncResult.initial()) };
 
-vi.mock("~/state/projects", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const { query } = await projectFile;
+
+rs.mock("~/state/projects", () => {
   const optimistic = Atom.make<{ data: ProjectReadFileResult } | null>(null);
   return {
     projectEnvironment: {
-      readFile: () => query,
+      readFile: () => projectFile.query,
       optimisticFile: () => optimistic,
     },
   };
@@ -45,7 +39,7 @@ describe("peekT3ProjectFile", () => {
       undefined,
     ],
   ])("returns the cached file %s", async (_, result, expected) => {
-    appAtomRegistry.set((await projectFile).query, result);
+    appAtomRegistry.set(projectFile.query, result);
     expect(peekT3ProjectFile(environmentId, "/repo")).toEqual(expected);
   });
 });

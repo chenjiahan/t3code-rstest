@@ -1,10 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off
 import * as NodeStream from "node:stream";
 
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { mcpToolSession, runAcpMcpCliFastPath, runAcpMcpStdioBridge } from "./AcpMcpStdioBridge.ts";
 
@@ -53,7 +53,7 @@ describe("AcpMcpStdioBridge", () => {
       content: [{ type: "text", text: JSON.stringify(structuredContent) }, explanation, image],
       isError: true,
     };
-    using fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    using fetch = rs.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
       if (init?.method === "DELETE") return new Response(null, { status: 204 });
       const message = JSON.parse(String(init?.body)) as { id?: string; method: string };
       if (message.method === "notifications/initialized") {
@@ -68,7 +68,7 @@ describe("AcpMcpStdioBridge", () => {
         { headers: { "mcp-session-id": "session-42" } },
       );
     });
-    using output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    using output = rs.spyOn(process.stdout, "write").mockReturnValue(true);
 
     await runAcpMcpCliFastPath("acp-mcp-call", ["task_status", '{"taskId":"task-1"}']);
 
@@ -94,7 +94,7 @@ describe("AcpMcpStdioBridge", () => {
       T3_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
     };
     const calls: Array<unknown> = [];
-    using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    using _fetch = rs.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
       if (init?.method === "DELETE") return new Response(null, { status: 204 });
       const message = JSON.parse(String(init?.body)) as {
         id?: string;
@@ -112,8 +112,8 @@ describe("AcpMcpStdioBridge", () => {
           message.method === "initialize" ? { protocolVersion: "2025-06-18" } : { content: [] },
       });
     });
-    using _output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
-    using _stdin = vi
+    using _output = rs.spyOn(process.stdout, "write").mockReturnValue(true);
+    using _stdin = rs
       .spyOn(process, "stdin", "get")
       .mockReturnValue(
         NodeStream.Readable.from(['{"task":"say \\"hi\\"",', '"mode":"async"}\r\n']) as never,

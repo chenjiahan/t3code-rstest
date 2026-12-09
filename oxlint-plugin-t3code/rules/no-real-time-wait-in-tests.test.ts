@@ -1,4 +1,4 @@
-import { assert, describe } from "@effect/vitest";
+import { assert, describe } from "@rstest/core";
 
 import { createOxlintRuleHarness } from "../test/utils.ts";
 

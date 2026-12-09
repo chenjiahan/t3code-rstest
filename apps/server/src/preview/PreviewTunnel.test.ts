@@ -1,6 +1,6 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeWS from "@effect/platform-node/NodeWS";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import {
   AuthOrchestrationReadScope,
   AuthSessionId,

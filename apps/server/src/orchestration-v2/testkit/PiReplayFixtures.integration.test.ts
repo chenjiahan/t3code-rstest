@@ -1,4 +1,4 @@
-import { describe } from "@effect/vitest";
+import { describe } from "@rstest/core";
 
 import { PiOrchestratorReplayHarness } from "../Adapters/PiAdapterV2.testkit.ts";
 import { itRunsReplayFixtures, runReplayFixture } from "./ProviderReplayFixtures.ts";

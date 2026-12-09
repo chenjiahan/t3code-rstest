@@ -13,8 +13,8 @@ import {
   type UsageSummaryInput,
   WS_METHODS,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -1316,7 +1316,7 @@ describe("shared server lifecycle stream", () => {
 describe("live host resources", () => {
   it.effect("polls every 15s while mounted and stops immediately on unmount", () =>
     Effect.gen(function* () {
-      vi.useFakeTimers();
+      rs.useFakeTimers();
       try {
         yield* Effect.scoped(
           Effect.gen(function* () {
@@ -1382,22 +1382,22 @@ describe("live host resources", () => {
             expect(initial.sampledAt).toBe(0);
             expect(reads).toBe(1);
 
-            yield* Effect.promise(() => vi.advanceTimersByTimeAsync(5_000));
+            yield* Effect.promise(() => rs.advanceTimersByTimeAsync(5_000));
             expect(reads).toBe(1);
 
-            yield* Effect.promise(() => vi.advanceTimersByTimeAsync(9_999));
+            yield* Effect.promise(() => rs.advanceTimersByTimeAsync(9_999));
             expect(reads).toBe(1);
 
-            yield* Effect.promise(() => vi.advanceTimersByTimeAsync(1));
+            yield* Effect.promise(() => rs.advanceTimersByTimeAsync(1));
             expect(reads).toBe(2);
 
             unmount();
-            yield* Effect.promise(() => vi.advanceTimersByTimeAsync(30_000));
+            yield* Effect.promise(() => rs.advanceTimersByTimeAsync(30_000));
             expect(reads).toBe(2);
           }),
         );
       } finally {
-        vi.useRealTimers();
+        rs.useRealTimers();
       }
     }),
   );
@@ -1567,7 +1567,7 @@ describe("resource telemetry history", () => {
     "%s merges recomputed leading partial and trailing incremental buckets, and falls back to full reads when leading buckets are missing",
     ([atomKey, method]) =>
       Effect.gen(function* () {
-        vi.useFakeTimers();
+        rs.useFakeTimers();
         try {
           yield* Effect.scoped(
             Effect.gen(function* () {
@@ -1730,7 +1730,7 @@ describe("resource telemetry history", () => {
                 99, 10, 20, 30, 40, 50, 60,
               ]);
 
-              yield* Effect.promise(() => vi.advanceTimersByTimeAsync(5_000));
+              yield* Effect.promise(() => rs.advanceTimersByTimeAsync(5_000));
               const merged = yield* AtomRegistry.getResult(registry, history, {
                 suspendOnWaiting: true,
               });
@@ -1747,7 +1747,7 @@ describe("resource telemetry history", () => {
               expect(DateTime.toEpochMillis(merged.buckets[0]!.startedAt)).toBe(baseMs + 8_000);
 
               // Next tick: server omits recomputed leading [13s, 20s) -> client refuses stale [10s, 20s) and falls back to full read.
-              yield* Effect.promise(() => vi.advanceTimersByTimeAsync(5_000));
+              yield* Effect.promise(() => rs.advanceTimersByTimeAsync(5_000));
               const fallback = yield* AtomRegistry.getResult(registry, history, {
                 suspendOnWaiting: true,
               });
@@ -1768,7 +1768,7 @@ describe("resource telemetry history", () => {
             }),
           );
         } finally {
-          vi.useRealTimers();
+          rs.useRealTimers();
         }
       }),
   );

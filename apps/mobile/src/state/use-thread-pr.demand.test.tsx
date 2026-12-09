@@ -25,16 +25,16 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { AtomRegistry } from "effect/reactivity";
 import { Activity, act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 
-const fixture = vi.hoisted(() => ({
+const fixture = rs.hoisted(() => ({
   environment: undefined as EnvironmentRegistry.EnvironmentRegistry["Service"] | undefined,
   active: "active",
   listeners: new Set<() => void>(),
 }));
 
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   AppState: {
     get currentState() {
       return fixture.active;
@@ -45,10 +45,13 @@ vi.mock("react-native", () => ({
     },
   },
 }));
-vi.mock("../connection/runtime", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const Layer = await import("effect/Layer");
-  const { EnvironmentRegistry } = await import("@t3tools/client-runtime/connection");
+const loadedReactivity = await import("effect/reactivity");
+const loadedLayer2 = await import("effect/Layer");
+const loadedConnection3 = await import("@t3tools/client-runtime/connection");
+rs.doMock("../connection/runtime", () => {
+  const { Atom } = loadedReactivity;
+  const Layer = loadedLayer2;
+  const { EnvironmentRegistry } = loadedConnection3;
   return {
     connectionAtomRuntime: Atom.runtime(
       Layer.suspend(() =>
@@ -57,17 +60,19 @@ vi.mock("../connection/runtime", async () => {
     ),
   };
 });
-vi.mock("./server", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.doMock("./server", () => {
+  const { Atom } = loadedReactivity;
   const config = Atom.make({ environment: { capabilities: { threadPullRequests: true } } });
   return {
     environmentServerConfigsAtom: Atom.make(new Map()),
     serverEnvironment: { configValueAtom: () => config },
   };
 });
+const { ThreadPrDemandProvider } = await import("./thread-pr-demand");
+const { useThreadPr } = await import("./use-thread-pr");
 
-import { ThreadPrDemandProvider } from "./thread-pr-demand";
-import { useThreadPr } from "./use-thread-pr";
+
+
 
 const environmentId = EnvironmentId.make("sidebar-environment");
 const reference = {
@@ -89,10 +94,10 @@ function thread(overrides: Partial<EnvironmentThreadShell> = {}): EnvironmentThr
 
 const setup = Effect.fn("TestThreadPr.setup")(function* () {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.useFakeTimers({
+  rs.useFakeTimers({
     toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
   });
-  vi.setSystemTime(0);
+  rs.setSystemTime(0);
   fixture.active = "active";
   fixture.listeners.clear();
   const requests: Array<{ environmentId: EnvironmentId; input: PullRequestRef }> = [];
@@ -226,7 +231,7 @@ const setup = Effect.fn("TestThreadPr.setup")(function* () {
       );
     },
     async advance(ms: number) {
-      await act(async () => vi.advanceTimersByTimeAsync(ms));
+      await act(async () => rs.advanceTimersByTimeAsync(ms));
     },
     async appState(next: string) {
       await act(async () => {
@@ -238,7 +243,7 @@ const setup = Effect.fn("TestThreadPr.setup")(function* () {
       act(() => root.unmount());
       registry.dispose();
       expect(fixture.listeners.size).toBe(0);
-      vi.useRealTimers();
+      rs.useRealTimers();
     },
   };
 });

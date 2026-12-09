@@ -10,8 +10,8 @@ import * as Devices from "../agentActivity/Devices.ts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect's Crypto has no generateKeyPairSync.
 import * as NodeCrypto from "node:crypto";
 import { createClerkClient, verifyToken } from "@clerk/backend";
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -46,9 +46,9 @@ import * as HostRequests from "../environments/HostRequests.ts";
 import * as ManagedTunnelLimits from "../environments/ManagedTunnelLimits.ts";
 import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 
-vi.mock("@clerk/backend", () => ({
-  createClerkClient: vi.fn(),
-  verifyToken: vi.fn(),
+rs.mock("@clerk/backend", () => ({
+  createClerkClient: rs.fn(),
+  verifyToken: rs.fn(),
 }));
 
 const relaySettings: RelayConfiguration.RelayConfiguration["Service"] = {
@@ -269,7 +269,7 @@ describe("Cloudflare rate-limit retry hint", () => {
 describe("relay client authentication", () => {
   it.effect("preserves the existing Clerk session JWT path", () =>
     Effect.gen(function* () {
-      vi.mocked(verifyToken).mockResolvedValue({
+      rs.mocked(verifyToken).mockResolvedValue({
         sub: "user_session",
         aud: relaySettings.clerkJwtAudience,
       } as never);
@@ -286,8 +286,8 @@ describe("relay client authentication", () => {
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
-          vi.mocked(verifyToken).mockReset();
-          vi.mocked(createClerkClient).mockReset();
+          rs.mocked(verifyToken).mockReset();
+          rs.mocked(createClerkClient).mockReset();
         }),
       ),
     ),
@@ -295,9 +295,9 @@ describe("relay client authentication", () => {
 
   it.effect("falls back to Clerk OAuth token verification for the headless CLI", () =>
     Effect.gen(function* () {
-      vi.mocked(verifyToken).mockRejectedValue(new Error("not a session JWT"));
-      vi.mocked(createClerkClient).mockReturnValue({
-        authenticateRequest: vi.fn().mockResolvedValue({
+      rs.mocked(verifyToken).mockRejectedValue(new Error("not a session JWT"));
+      rs.mocked(createClerkClient).mockReturnValue({
+        authenticateRequest: rs.fn().mockResolvedValue({
           isAuthenticated: true,
           toAuth: () => ({ userId: "user_oauth" }),
         }),
@@ -314,8 +314,8 @@ describe("relay client authentication", () => {
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
-          vi.mocked(verifyToken).mockReset();
-          vi.mocked(createClerkClient).mockReset();
+          rs.mocked(verifyToken).mockReset();
+          rs.mocked(createClerkClient).mockReset();
         }),
       ),
     ),

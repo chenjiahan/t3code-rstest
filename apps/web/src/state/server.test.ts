@@ -12,7 +12,7 @@ import {
   extractKeybindingOverrides,
 } from "@t3tools/shared/keybindings";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
 import {
   shouldSubscribeEnvironmentThemes,
@@ -279,7 +279,7 @@ describe("createShortcutKeybindingsAtom", () => {
 it("clears relay tracing permission when the primary session ends", () => {
   const allowed = config([], true);
   const sessionConfig = Atom.make<ServerConfig | null>(allowed);
-  using _session = vi
+  using _session = rs
     .spyOn(environmentSession, "initialConfigValueAtom")
     .mockReturnValue(sessionConfig);
   // The previous session's config stream can retain its last live value across disconnect.
@@ -342,7 +342,7 @@ describe("web server config subscription options", () => {
     expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(false);
     expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(false);
 
-    vi.stubGlobal("window", {
+    rs.stubGlobal("window", {
       desktopBridge: { getLocalEnvironmentEnabled: () => false },
     });
     try {
@@ -350,7 +350,7 @@ describe("web server config subscription options", () => {
       expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(true);
       expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(true);
     } finally {
-      vi.unstubAllGlobals();
+      rs.unstubAllGlobals();
     }
   });
 });

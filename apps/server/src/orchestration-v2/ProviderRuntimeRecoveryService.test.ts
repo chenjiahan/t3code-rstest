@@ -1,4 +1,4 @@
-import { assert, it, vi } from "@effect/vitest";
+import { assert, it, rs } from "effect-rstest";
 import {
   MessageId,
   NodeId,
@@ -30,7 +30,7 @@ it.effect("expires orphaned runtime requests before command readiness", () => {
   const threadId = ThreadId.make("thread_recovery_requests");
   let committedInput: Parameters<EventSink.EventSinkV2["Service"]["commitCommand"]>[0] | null =
     null;
-  const committed = vi.fn(
+  const committed = rs.fn(
     (input: Parameters<EventSink.EventSinkV2["Service"]["commitCommand"]>[0]) => {
       committedInput = input;
       return Effect.succeed({ committed: true, cancelledEffectCount: 0 } as never);
@@ -118,7 +118,7 @@ it.effect("preserves async questions across startup and shutdown", () => {
     nodes: [],
     turnItems: [{ type: "user_input_request", requestId, nodeId, status: "waiting" }],
   } as unknown as OrchestrationV2ThreadProjection;
-  const commitCommand = vi.fn(() => Effect.die("an async question needs no process-loss write"));
+  const commitCommand = rs.fn(() => Effect.die("an async question needs no process-loss write"));
   const layer = ProviderRuntimeRecovery.layer.pipe(
     Layer.provide(ServerSettings.layerTest()),
     Layer.provide(

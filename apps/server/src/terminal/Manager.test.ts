@@ -1,7 +1,8 @@
+import * as actualSynchronizedRef from "effect/SynchronizedRef" with { rstest: "importActual" };
 import { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import {
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
   DEFAULT_TERMINAL_ID,
@@ -45,7 +46,7 @@ import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
-import { expect, vi } from "vite-plus/test";
+import { expect, rs } from "@rstest/core";
 
 import * as ServerConfig from "../config.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -68,9 +69,9 @@ import { withWorkspaceLease } from "../workspace/workspaceLease.ts";
 import { terminalOutputStream } from "./OutputProtocol.ts";
 import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
 
-vi.mock("effect/SynchronizedRef", async (importOriginal) => {
-  const original = await importOriginal<typeof SynchronizedRef>();
-  return { ...original, make: vi.fn(original.make), modify: vi.fn(original.modify) };
+rs.mock("effect/SynchronizedRef", () => {
+  const original = actualSynchronizedRef;
+  return { ...original, make: rs.fn(original.make), modify: rs.fn(original.modify) };
 });
 
 // The server omits DOM types, which include TypeScript's WebAssembly declarations.
@@ -1688,8 +1689,8 @@ it.layer(
     Effect.gen(function* () {
       // Observe retained payloads, since delivery and bounded history alone cannot detect a leak.
       let readState: Effect.Effect<unknown> = Effect.void;
-      const makeRef = vi.mocked(SynchronizedRef.make).getMockImplementation()!;
-      using _capture = vi.spyOn(SynchronizedRef, "make").mockImplementation(<A>(value: A) =>
+      const makeRef = rs.mocked(SynchronizedRef.make).getMockImplementation()!;
+      using _capture = rs.spyOn(SynchronizedRef, "make").mockImplementation(<A>(value: A) =>
         makeRef(value).pipe(
           Effect.tap((ref) =>
             Effect.sync(() => {
@@ -2748,9 +2749,9 @@ it.layer(
         unsubOld();
 
         {
-          const originalModify = vi.mocked(SynchronizedRef.modify).getMockImplementation()!;
+          const originalModify = rs.mocked(SynchronizedRef.modify).getMockImplementation()!;
           // closeSession removes the session itself. Earlier updates run in stopProcess and its helpers.
-          using _interruptRemoval = vi
+          using _interruptRemoval = rs
             .spyOn(SynchronizedRef, "modify")
             .mockImplementation((ref, f) =>
               Effect.flatMap(Effect.option(Effect.currentSpan), (span) =>

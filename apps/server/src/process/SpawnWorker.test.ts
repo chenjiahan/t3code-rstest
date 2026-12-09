@@ -1,9 +1,12 @@
 // @effect-diagnostics nodeBuiltinImport:off processEnvInEffect:off - fixtures need real paths, the process resource list and the live environment.
+import * as actualEnvTrampoline from "@t3tools/shared/envTrampoline" with {
+  rstest: "importActual",
+};
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -16,9 +19,9 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as SpawnWorker from "./SpawnWorker.ts";
 
-const envChdir = vi.hoisted(() => ({ supported: true }));
-vi.mock("@t3tools/shared/envTrampoline", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@t3tools/shared/envTrampoline")>()),
+const envChdir = rs.hoisted(() => ({ supported: true }));
+rs.mock("@t3tools/shared/envTrampoline", () => ({
+  ...actualEnvTrampoline,
   supportsEnvChdir: () => Promise.resolve(envChdir.supported),
 }));
 

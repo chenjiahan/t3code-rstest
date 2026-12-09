@@ -1,6 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off - raw sockets speak SOCKS5 to the proxy.
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import * as actualNodeOs from "node:os" with { rstest: "importActual" };
+import * as actualPromises from "node:dns/promises" with { rstest: "importActual" };
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as Effect from "effect/Effect";
 import type * as NodeDns from "node:dns";
 import * as NodeDnsPromises from "node:dns/promises";
@@ -10,8 +12,8 @@ import * as NodeOS from "node:os";
 import { publicProxy } from "./publicProxy.ts";
 
 const OWN_PUBLIC_IPV4 = "198.51.100.7";
-vi.mock("node:os", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeOS>();
+rs.mock("node:os", () => {
+  const actual = actualNodeOs;
   return {
     ...actual,
     networkInterfaces: () => ({
@@ -38,8 +40,8 @@ const TEST_DNS: Record<string, ReadonlyArray<{ address: string; family: number }
     { address: "198.18.2.41", family: 4 },
   ],
 };
-vi.mock("node:dns/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeDnsPromises>();
+rs.mock("node:dns/promises", () => {
+  const actual = actualPromises;
   return {
     ...actual,
     lookup: (host: string, options: NodeDns.LookupOptions) =>

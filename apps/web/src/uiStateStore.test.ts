@@ -1,5 +1,5 @@
 import { ThreadId } from "@t3tools/contracts";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import {
   markThreadUnread,
@@ -117,12 +117,12 @@ describe("uiStateStore persistence", () => {
 
   beforeEach(() => {
     localStorageStub = createLocalStorageStub();
-    vi.stubGlobal("window", { localStorage: localStorageStub });
-    vi.stubGlobal("localStorage", localStorageStub);
+    rs.stubGlobal("window", { localStorage: localStorageStub });
+    rs.stubGlobal("localStorage", localStorageStub);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
   });
 
   it("persists raw UI preferences including thread visit markers", () => {

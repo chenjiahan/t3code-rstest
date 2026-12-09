@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -8,14 +8,14 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { afterEach, vi } from "vite-plus/test";
+import { afterEach, rs } from "@rstest/core";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
 import { serviceCommand } from "./service.ts";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { rs.restoreAllMocks(); });
 
 const status = {
   supported: true,
@@ -87,7 +87,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
         const fs = yield* FileSystem.FileSystem;
         const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
         const { service, installOptions } = makeTestService(serviceStatus);
-        vi.spyOn(BootService, "layer").mockReturnValue(
+        rs.spyOn(BootService, "layer").mockReturnValue(
           Layer.succeed(BootService.BootService, service),
         );
 
@@ -126,7 +126,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
         installed: input.installed,
         current: false,
       });
-      vi.spyOn(BootService, "layer").mockReturnValue(
+      rs.spyOn(BootService, "layer").mockReturnValue(
         Layer.succeed(BootService.BootService, service),
       );
 
@@ -165,7 +165,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
         installedBaseDir: input.otherHome ? "/home/me/.t3" : baseDir,
         ...(input.otherHome ? { otherBaseDir: "/home/me/.t3" } : {}),
       });
-      vi.spyOn(BootService, "layer").mockReturnValue(
+      rs.spyOn(BootService, "layer").mockReturnValue(
         Layer.succeed(
           BootService.BootService,
           input.unreadable

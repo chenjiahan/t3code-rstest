@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "@effect/vitest";
+import { describe, expect, it, rs } from "effect-rstest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
@@ -123,7 +123,7 @@ interface HarnessOptions {
 const makeHarness = (options: HarnessOptions = {}) => {
   const thread = options.thread === undefined ? {} : options.thread;
   const scope = makeScope(options.capabilities ?? new Set(["preview", "worktree"]));
-  const dispatch = vi.fn((_: unknown) =>
+  const dispatch = rs.fn((_: unknown) =>
     (options.dispatchGate ?? Effect.void).pipe(
       Effect.andThen(
         options.dispatchInterrupts
@@ -136,14 +136,14 @@ const makeHarness = (options: HarnessOptions = {}) => {
       ),
     ),
   );
-  const listLocalBranchNames = vi.fn((_: string) =>
+  const listLocalBranchNames = rs.fn((_: string) =>
     Effect.succeed(
       options.existingBranchWorktreePath === undefined
         ? ["dev"]
         : ["dev", "feature/taken", "feature/taken-idle"],
     ),
   );
-  const getThreadRecords = vi.fn((id: ThreadId) => {
+  const getThreadRecords = rs.fn((id: ThreadId) => {
     if (options.threadReadError === "dispatch") {
       return Effect.fail(
         new OrchestratorDispatchError({
@@ -180,7 +180,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
       ? Effect.succeed(makeProjection(thread))
       : Effect.fail(new OrchestratorProjectionError({ threadId: id }));
   });
-  const getById = vi.fn((id: ProjectId) =>
+  const getById = rs.fn((id: ProjectId) =>
     options.projectReadFails
       ? (Effect.fail("simulated project read failure") as never)
       : Effect.succeed(
@@ -189,24 +189,24 @@ const makeHarness = (options: HarnessOptions = {}) => {
             : Option.none(),
         ),
   );
-  const removeWorktree = vi.fn((_: unknown) =>
+  const removeWorktree = rs.fn((_: unknown) =>
     options.removeWorktreeFails
       ? (Effect.fail("simulated worktree removal failure") as never)
       : Effect.void,
   );
-  const deleteLocalBranch = vi.fn((_: unknown) =>
+  const deleteLocalBranch = rs.fn((_: unknown) =>
     options.deleteLocalBranchFails
       ? (Effect.fail("simulated local branch deletion failure") as never)
       : Effect.void,
   );
-  const fetchWorktreeBaseCommit = vi.fn((_: unknown) =>
+  const fetchWorktreeBaseCommit = rs.fn((_: unknown) =>
     options.fetchWorktreeBaseFails
       ? (Effect.fail("simulated fetch failure") as never)
       : options.worktreeBaseMissing
         ? Effect.succeed(null)
         : Effect.succeed({ commitSha: "abc123", remoteRefName: "origin/dev" }),
   );
-  const createWorktree = vi.fn(
+  const createWorktree = rs.fn(
     (input: { readonly newRefName?: string | undefined; readonly path: string | null }) =>
       options.createWorktreeFails
         ? (Effect.fail("simulated worktree creation failure") as never)
@@ -221,7 +221,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
             ),
           ),
   );
-  const listRefs = vi.fn((input: { readonly cwd: string; readonly query?: string | undefined }) =>
+  const listRefs = rs.fn((input: { readonly cwd: string; readonly query?: string | undefined }) =>
     Effect.succeed({
       refs:
         options.existingBranchWorktreePath === undefined
@@ -240,7 +240,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
       totalCount: options.existingBranchWorktreePath === undefined ? 0 : 1,
     }),
   );
-  const localStatus = vi.fn((_: unknown) =>
+  const localStatus = rs.fn((_: unknown) =>
     Effect.succeed({
       isRepo: options.notARepo !== true,
       hasPrimaryRemote: true,
@@ -250,8 +250,8 @@ const makeHarness = (options: HarnessOptions = {}) => {
       workingTree: { files: [], insertions: 0, deletions: 0 },
     }),
   );
-  const refreshStatus = vi.fn((_: string) => Effect.die("refreshStatus stub"));
-  const runForThread = vi.fn((input: { readonly worktreePath: string }) => {
+  const refreshStatus = rs.fn((_: string) => Effect.die("refreshStatus stub"));
+  const runForThread = rs.fn((input: { readonly worktreePath: string }) => {
     switch (options.setupScript ?? "started") {
       case "no-script":
         return Effect.succeed({ status: "no-script" } as const);

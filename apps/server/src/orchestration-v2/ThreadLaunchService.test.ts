@@ -10,7 +10,7 @@ import * as Path from "effect/Path";
 import * as ServerConfig from "../config.ts";
 import { createPendingAttachmentId, resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ThreadMessageIntake from "./ThreadMessageIntake.ts";
-import { assert, it, vi } from "@effect/vitest";
+import { assert, it, rs } from "effect-rstest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
   ChatAttachmentId,
@@ -178,32 +178,32 @@ function makeHarness(options: HarnessOptions = {}) {
     Layer.provide(layerReceipts),
   );
   const layerOutbox = EffectOutbox.layer.pipe(Layer.provide(layerDatabase));
-  const createWorktree = vi.fn(
+  const createWorktree = rs.fn(
     options.createWorktree ??
       ((input) =>
         Effect.succeed({
           worktree: { path: "/repo-worktrees/feature", refName: input.newRefName, headSha: "abc" },
         } as never)),
   );
-  const renameBranch = vi.fn(
+  const renameBranch = rs.fn(
     options.renameBranch ?? ((input) => Effect.succeed({ branch: input.newBranch })),
   );
-  const removeWorktree = vi.fn(
+  const removeWorktree = rs.fn(
     (_input: Parameters<GitWorkflow.GitWorkflowService["Service"]["removeWorktree"]>[0]) =>
       Effect.void,
   );
-  const deleteLocalBranch = vi.fn(
+  const deleteLocalBranch = rs.fn(
     (_input: Parameters<GitWorkflow.GitWorkflowService["Service"]["deleteLocalBranch"]>[0]) =>
       Effect.void,
   );
-  const runSetup = vi.fn(
+  const runSetup = rs.fn(
     options.runSetup ?? (() => Effect.succeed({ status: "no-script" as const })),
   );
-  const closeTerminal = vi.fn(options.closeTerminal ?? (() => Effect.void));
-  const generateBranchName = vi.fn(
+  const closeTerminal = rs.fn(options.closeTerminal ?? (() => Effect.void));
+  const generateBranchName = rs.fn(
     options.generateBranchName ?? (() => Effect.succeed({ branch: "generated-branch" })),
   );
-  const generateThreadTitle = vi.fn(
+  const generateThreadTitle = rs.fn(
     options.generateTitle ?? (() => Effect.succeed({ title: "Generated title" })),
   );
   const layerExternalServices = Layer.mergeAll(

@@ -1,6 +1,6 @@
 import * as NodeModule from "node:module";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 const requireCjs = NodeModule.createRequire(import.meta.url);
 const {
@@ -27,7 +27,7 @@ const makeAgent = (): FakeAgent => {
   const agent: FakeAgent = {
     _useConptyDll: false,
     _inSocket: { readable: true },
-    _outSocket: { readable: true, destroy: vi.fn() },
+    _outSocket: { readable: true, destroy: rs.fn() },
     _cleanUpProcess: () => WindowsPtyAgent.prototype._cleanUpProcess.call(agent),
   };
   return agent;
@@ -75,21 +75,21 @@ describe("node-pty Windows exit flush", () => {
     nextId = 0;
     timers = [];
     immediates = [];
-    vi.stubGlobal("setTimeout", (run: () => void, ms: number) => {
+    rs.stubGlobal("setTimeout", (run: () => void, ms: number) => {
       const id = ++nextId;
       timers.push({ id, dueAt: now + ms, run });
       return id;
     });
-    vi.stubGlobal("clearTimeout", (id: number) => {
+    rs.stubGlobal("clearTimeout", (id: number) => {
       timers = timers.filter((t) => t.id !== id);
     });
-    vi.stubGlobal("setImmediate", (run: () => void) => {
+    rs.stubGlobal("setImmediate", (run: () => void) => {
       immediates.push(run);
       return ++nextId;
     });
   });
   afterEach(() => {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
   });
 
   // Timers run before the poll phase. After a main-thread stall longer than the window, output that is already

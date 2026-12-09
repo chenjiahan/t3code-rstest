@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import {
   CALM_HOST_PRESSURE,
   DEFAULT_SERVER_SETTINGS,

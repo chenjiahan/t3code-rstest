@@ -6,7 +6,7 @@ import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as DateTime from "effect/DateTime";
 import { EnvironmentId, ProjectId, ThreadId, type ServerConfig } from "@t3tools/contracts";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
 import { createThreadListEnvironmentsAtom } from "../../state/thread-list-environments";
 import { olderSettledThreads } from "../../state/threads";
@@ -16,17 +16,17 @@ import { buildThreadListV2ListItems, threadListV2ListItemsAreEqual } from "./thr
 import { isSimpleActiveInsertion } from "./thread-list-scroll-anchor";
 import { useThreadListV2, useThreadListV2SnoozePresets } from "./useThreadListV2";
 
-vi.mock("../../state/threads", () => ({
-  olderSettledThreads: { shelfAtom: vi.fn() },
+rs.mock("../../state/threads", () => ({
+  olderSettledThreads: { shelfAtom: rs.fn() },
   threadFamilies: { mountRows: () => () => {} },
 }));
-vi.mock("../../state/atom-registry", () => ({ appAtomRegistry: undefined }));
+rs.mock("../../state/atom-registry", () => ({ appAtomRegistry: undefined }));
 
 it("reuses a large thread list across tab renders and updates when its inputs change", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  rs.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => rs.unstubAllGlobals() };
   const shelfAtom = Atom.make<ReadonlyMap<EnvironmentId, OlderSettledShelfEnvironment>>(new Map());
-  vi.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
+  rs.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
   const registry = AtomRegistry.make();
   using _registry = { [Symbol.dispose]: () => registry.dispose() };
   const environmentId = EnvironmentId.make("environment-1");
@@ -248,10 +248,10 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
 });
 
 it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts becoming ready while updating real changes", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  rs.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => rs.unstubAllGlobals() };
   const shelfAtom = Atom.make<ReadonlyMap<EnvironmentId, OlderSettledShelfEnvironment>>(new Map());
-  vi.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
+  rs.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
   const registry = AtomRegistry.make();
   using _registry = { [Symbol.dispose]: () => registry.dispose() };
 
@@ -454,10 +454,10 @@ it("keeps list layout, resolvers, and unaffected rows stable across 12 hosts bec
 });
 
 it("computes per-row reorderSupported accurately across single pinned, active, settled, snoozed, filtered, search, offline, and unusual IDs", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  rs.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => rs.unstubAllGlobals() };
   const shelfAtom = Atom.make<ReadonlyMap<EnvironmentId, OlderSettledShelfEnvironment>>(new Map());
-  vi.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
+  rs.mocked(olderSettledThreads.shelfAtom).mockReturnValue(shelfAtom);
   const registry = AtomRegistry.make();
   using _registry = { [Symbol.dispose]: () => registry.dispose() };
 

@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it, vi } from "@effect/vitest";
+import { assert, it, rs } from "effect-rstest";
 import { CheckpointRef, CheckpointScopeId, RunId, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -146,7 +146,7 @@ function makeProjectionAfterStoppedRun(stoppedRunCheckpoint: boolean) {
 it.effect.each([false, true])(
   "diffs a stopped run and the turn after it from their checkpoints (stopped run captured: %s)",
   (stoppedRunCheckpoint) => {
-    const diffCheckpoints = vi.fn((_input: CheckpointStore.DiffCheckpointsInput) =>
+    const diffCheckpoints = rs.fn((_input: CheckpointStore.DiffCheckpointsInput) =>
       Effect.succeed("diff --git a/file b/file"),
     );
     const layer = layerFor({
@@ -358,7 +358,7 @@ it.effect("adds a patch for each tracked repository that changed in the range", 
     [2, null],
     [3, thirdRunId],
   ]);
-  const diffCheckpoints = vi.fn((input: CheckpointStore.DiffCheckpointsInput) =>
+  const diffCheckpoints = rs.fn((input: CheckpointStore.DiffCheckpointsInput) =>
     Effect.succeed(
       input.format === "numstat"
         ? "1\t0\tfile.ts\0"

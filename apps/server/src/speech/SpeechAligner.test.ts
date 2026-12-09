@@ -1,5 +1,5 @@
-import { it } from "@effect/vitest";
-import { describe, expect, vi } from "vite-plus/test";
+import { it } from "effect-rstest";
+import { describe, expect, rs } from "@rstest/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -15,7 +15,7 @@ const setup = (options: {
   readonly aligned?: ReadonlyArray<ReadonlyArray<readonly [string, number, number]> | Error>;
 }) => {
   const responses = [...(options.aligned ?? [])];
-  const align = vi.fn(
+  const align = rs.fn(
     (_request: Parameters<LocalSpeechSynthesis.LocalSpeechSynthesis["Service"]["align"]>[0]) =>
       Effect.suspend(() => {
         const response = responses.shift() ?? [];

@@ -2,7 +2,7 @@
 import * as NodeHttp from "node:http";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import { Agent, type InteractionUpdate } from "@cursor/sdk";
 import { toolOutputImages } from "@t3tools/shared/toolOutput";
 import {
@@ -31,7 +31,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
@@ -48,18 +48,6 @@ import {
 import * as CursorAgentSdk from "./CursorAgentSdk.ts";
 import * as CursorSdk from "./CursorSdk.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
-
-// The SDK reads CURSOR_BACKEND_URL once when it loads, before any test body runs.
-const cursorBackendUrl = await vi.hoisted(async () => {
-  const NodeNet = await import("node:net");
-  const probe = NodeNet.createServer();
-  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
-  const address = probe.address();
-  await new Promise((resolve) => probe.close(resolve));
-  const url = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
-  process.env.CURSOR_BACKEND_URL = url;
-  return url;
-});
 
 describe("CursorAdapterV2", () => {
   it.effect.each([
@@ -3715,9 +3703,9 @@ const runCursorTaskTurn = Effect.fnUntraced(function* (
 const scopedProcessEnv = (values: Record<string, string>) =>
   Effect.acquireRelease(
     Effect.sync(() => {
-      for (const [key, value] of Object.entries(values)) vi.stubEnv(key, value);
+      for (const [key, value] of Object.entries(values)) rs.stubEnv(key, value);
     }),
-    () => Effect.sync(() => vi.unstubAllEnvs()),
+    () => Effect.sync(() => rs.unstubAllEnvs()),
   );
 
 // Loopback stand-in for Cursor's backend: it asks the local SDK runtime for its request
@@ -3774,7 +3762,7 @@ const fakeCursorBackend = Effect.gen(function* () {
   });
   yield* Effect.acquireRelease(
     Effect.callback<void>((resume) => {
-      server.listen(Number(new URL(cursorBackendUrl).port), "127.0.0.1", () => resume(Effect.void));
+      server.listen(Number(new URL(process.env.CURSOR_BACKEND_URL!).port), "127.0.0.1", () => resume(Effect.void));
     }),
     () =>
       Effect.callback<void>((resume) => {

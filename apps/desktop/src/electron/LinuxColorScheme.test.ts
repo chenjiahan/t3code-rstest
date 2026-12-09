@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Event-driven fake of the portal transport.
 import * as NodeEvents from "node:events";
 import { DBusError, Message, MessageType, Variant, type MessageBus } from "dbus-next";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
 import { watchLinuxColorScheme, type LinuxColorScheme } from "./LinuxColorScheme.ts";
 
@@ -10,7 +10,7 @@ const SETTINGS = "org.freedesktop.portal.Settings";
 
 class FakeBus extends NodeEvents.EventEmitter {
   calls: Message[] = [];
-  disconnect = vi.fn();
+  disconnect = rs.fn();
   readonly settings: { readOne?: unknown; read?: unknown };
   constructor(settings: { readOne?: unknown; read?: unknown }) {
     super();

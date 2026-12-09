@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@rstest/core";
 import { selectEnvironmentAxis, selectProjectAxis } from "./settingsScopeAxis";
 
 describe("settings scope axes", () => {

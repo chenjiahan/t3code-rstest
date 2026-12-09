@@ -1,7 +1,10 @@
+import * as actualRuntime from "@t3tools/client-runtime/state/runtime" with {
+  rstest: "importActual",
+};
 import { CommandId, EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
-import { afterEach, beforeEach, vi } from "vite-plus/test";
+import { afterEach, beforeEach, rs } from "@rstest/core";
 
 type UploadOptions = {
   signal: AbortSignal;
@@ -9,7 +12,7 @@ type UploadOptions = {
 };
 type DraftFault = "decode" | "read" | "write" | null;
 
-const native = vi.hoisted(() => ({
+const native = rs.hoisted(() => ({
   files: new Map<string, Uint8Array>(),
   server: new Map<string, Uint8Array | null>(),
   deleted: [] as string[],
@@ -19,14 +22,14 @@ const native = vi.hoisted(() => ({
   nextUuid: 0,
   remove: Symbol("remove"),
   transfer:
-    vi.fn<(uri: string, url: string, options: UploadOptions) => Promise<{ status: number }>>(),
+    rs.fn<(uri: string, url: string, options: UploadOptions) => Promise<{ status: number }>>(),
 }));
 
-vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
-vi.mock("@effect/atom-react", () => ({
+rs.mock("react-native", () => ({ Alert: { alert: rs.fn() } }));
+rs.mock("@effect/atom-react", () => ({
   useAtomValue: (atom: Parameters<typeof appAtomRegistry.get>[0]) => appAtomRegistry.get(atom),
 }));
-vi.mock("expo-file-system", () => {
+rs.mock("expo-file-system", () => {
   const uriOf = (parent: string | { uri: string }) =>
     typeof parent === "string" ? parent : parent.uri;
   class Directory {
@@ -89,37 +92,37 @@ vi.mock("expo-file-system", () => {
     UploadType: { BINARY_CONTENT: 0 },
   };
 });
-vi.mock("../lib/uuid", () => ({
+rs.mock("../lib/uuid", () => ({
   uuidv4: () => `upload-${++native.nextUuid}`,
   randomHex: () => "abcd",
 }));
-vi.mock("../features/sharing/incoming-share-storage", () => ({
+rs.mock("../features/sharing/incoming-share-storage", () => ({
   loadIncomingShareDrafts: async () => [],
 }));
-vi.mock("./entities", () => ({
+rs.mock("./entities", () => ({
   useProjects: () => [],
   useServerConfigs: () => new Map([["environment-1", config]]),
   useThreadShells: () => [],
   useVisibleThreadShells: () => [],
 }));
-vi.mock("./projects", () => ({ environmentProjects: {} }));
-vi.mock("./workspace", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./projects", () => ({ environmentProjects: {} }));
+rs.mock("./workspace", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     workspaceConnections: { environmentsAtom: Atom.make([{ environmentId: "environment-1" }]) },
   };
 });
-vi.mock("./server", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./server", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { serverEnvironment: { configValueAtom: Atom.family(() => Atom.make(null)) } };
 });
-vi.mock("./git", () => ({ gitEnvironment: {} }));
-vi.mock("./threads", () => ({ threadEnvironment: {} }));
-vi.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
-vi.mock("./use-atom-command", () => ({ useAtomCommand: () => async () => undefined }));
-vi.mock("./session", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const Option = await import("effect/Option");
+rs.mock("./git", () => ({ gitEnvironment: {} }));
+rs.mock("./threads", () => ({ threadEnvironment: {} }));
+rs.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
+rs.mock("./use-atom-command", () => ({ useAtomCommand: () => async () => undefined }));
+rs.mock("./session", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const Option = require("effect/Option") as typeof import("effect/Option");
   return {
     readEnvironmentScope: () => native.canOperate,
     useEnvironmentsWithScope: () => new Set(["environment-1"]),
@@ -130,8 +133,8 @@ vi.mock("./session", async () => {
     },
   };
 });
-vi.mock("./attachments", async () => {
-  const Effect = await import("effect/Effect");
+rs.mock("./attachments", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return {
     attachmentEnvironment: {
       createUploadUrl: {
@@ -146,11 +149,11 @@ vi.mock("./attachments", async () => {
     },
   };
 });
-vi.mock("./assets", () => ({ assetEnvironment: { createUrl: (input: unknown) => input } }));
-vi.mock("@t3tools/client-runtime/state/runtime", async (importOriginal) => {
-  const Effect = await import("effect/Effect");
+rs.mock("./assets", () => ({ assetEnvironment: { createUrl: (input: unknown) => input } }));
+rs.mock("@t3tools/client-runtime/state/runtime", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return {
-    ...(await importOriginal<typeof import("@t3tools/client-runtime/state/runtime")>()),
+    ...actualRuntime,
     createEnvironmentRpcCommand: () => Symbol("rpc-command"),
     awaitAtomResult: (
       _registry: unknown,
@@ -175,8 +178,8 @@ vi.mock("@t3tools/client-runtime/state/runtime", async (importOriginal) => {
     },
   };
 });
-vi.mock("./use-thread-outbox", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./use-thread-outbox", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     editingQueuedMessageIdsAtom: Atom.make<Record<string, boolean>>({}).pipe(Atom.keepAlive),
     dispatchingQueuedMessageIdsAtom: Atom.make<Record<string, true>>({}).pipe(Atom.keepAlive),
@@ -265,7 +268,7 @@ function queuedMessage(): QueuedThreadMessage {
 }
 
 beforeEach(async () => {
-  vi.spyOn(console, "warn").mockImplementation(() => {});
+  rs.spyOn(console, "warn").mockImplementation(() => {});
   native.files.clear();
   native.server.clear();
   native.deleted.length = 0;
@@ -298,7 +301,7 @@ afterEach(async () => {
   drafts.resetComposerDraftsLoadState();
   await drafts.flushComposerDrafts();
   await flushThreadOutbox();
-  vi.restoreAllMocks();
+  rs.restoreAllMocks();
 });
 
 function uploadState() {

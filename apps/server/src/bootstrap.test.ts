@@ -1,24 +1,25 @@
 // @effect-diagnostics nodeBuiltinImport:off
+import * as actualNodeFs from "node:fs" with { rstest: "importActual" };
 import * as NodeFS from "node:fs";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it } from "@effect/vitest";
+import { it } from "effect-rstest";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { readBootstrapEnvelope } from "./bootstrap.ts";
-import { assertSome } from "@effect/vitest/utils";
+import { assertSome } from "effect-rstest/utils";
 
-const openSyncInterceptor = vi.hoisted(() => ({
+const openSyncInterceptor = rs.hoisted(() => ({
   failPath: null as string | null,
   errorCode: "ENXIO",
 }));
-const fstatSyncInterceptor = vi.hoisted(() => ({ failFd: null as number | null }));
+const fstatSyncInterceptor = rs.hoisted(() => ({ failFd: null as number | null }));
 
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
+rs.mock("node:fs", () => {
+  const actual = actualNodeFs;
   return {
     ...actual,
     openSync: (...args: Parameters<typeof actual.openSync>) => {

@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it } from "@effect/vitest";
-import { expect, vi } from "vite-plus/test";
+import { it } from "effect-rstest";
+import { expect, rs } from "@rstest/core";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
@@ -196,7 +196,7 @@ it.each([
 
 it.effect("lists ElevenLabs voices by name and sends its key only in its own header", () =>
   Effect.gen(function* () {
-    const upstream = vi.fn<typeof fetch>(async (url) =>
+    const upstream = rs.fn<typeof fetch>(async (url) =>
       String(url).includes("/v2/voices")
         ? Response.json({ voices: [{ voice_id: "voice-123", name: "Rachel" }] })
         : String(url).endsWith("/v1/models")
@@ -294,7 +294,7 @@ it.effect("places ElevenLabs word timings of later pieces after the earlier piec
       index === 0 ? 0xff : index === 1 ? 0xfb : index === 2 ? 0x50 : 0,
     );
     const pieceSeconds = (2 * 1152) / 44100;
-    const upstream = vi.fn<typeof fetch>(async (_url, init) => {
+    const upstream = rs.fn<typeof fetch>(async (_url, init) => {
       const { text } = JSON.parse(String(init?.body)) as { text: string };
       const characters = Array.from(text);
       return new Response(
@@ -364,7 +364,7 @@ it.effect.each(["xai", "openrouter"] as const)(
         },
         { id: "minimax/speech-test:free", supported_voices: null },
       ];
-      const upstream = vi.fn<typeof fetch>(async (url) =>
+      const upstream = rs.fn<typeof fetch>(async (url) =>
         String(url).endsWith("/voices")
           ? Response.json({ voices: [{ voice_id: "reader" }] })
           : String(url).includes("/models")
@@ -581,7 +581,7 @@ it.effect.each(["xai", "openrouter"] as const)(
         expect(yield* Fiber.join(stalled)).toMatchObject({ reason: "unavailable" });
         for (const operation of ["catalog", "synthesis"] as const) {
           let pulls = 0;
-          const cancel = vi.fn();
+          const cancel = rs.fn();
           upstream.mockResolvedValueOnce(
             new Response(
               new ReadableStream<Uint8Array>({

@@ -1,21 +1,21 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it as effectIt } from "@effect/vitest";
+import { it as effectIt } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { CommandAvailability, WindowsShellEnvironment } from "@t3tools/shared/shell";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Observe the existing synchronous shell probe without launching the user's login shell.
 import * as NodeChildProcess from "node:child_process";
-import { assert, vi } from "vite-plus/test";
+import { assert, rs } from "@rstest/core";
 
 import { fixPath, refreshWindowsPath } from "./os-jank.ts";
 
-vi.mock("node:child_process", { spy: true });
+rs.mock("node:child_process", { spy: true });
 
 effectIt.effect("hydrates PATH when the desktop handoff is absent", () =>
   Effect.acquireUseRelease(
     Effect.sync(() =>
-      vi
+      rs
         .spyOn(NodeChildProcess, "execFileSync")
         .mockReturnValue("__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n"),
     ),
@@ -77,7 +77,7 @@ effectIt.effect("falls back to existing CLI dirs when probes return no PATH", ()
 
       yield* Effect.acquireUseRelease(
         Effect.sync(() =>
-          vi.spyOn(NodeChildProcess, "execFileSync").mockReturnValue(testCase.probe),
+          rs.spyOn(NodeChildProcess, "execFileSync").mockReturnValue(testCase.probe),
         ),
         () =>
           fixPath().pipe(
@@ -98,7 +98,7 @@ const timedOut = (file: string) =>
 effectIt.effect("waits longer for a login shell that times out at startup", () =>
   Effect.acquireUseRelease(
     Effect.sync(() =>
-      vi.spyOn(NodeChildProcess, "execFileSync").mockImplementation((file, _args, options) => {
+      rs.spyOn(NodeChildProcess, "execFileSync").mockImplementation((file, _args, options) => {
         // This profile takes 8 seconds while the machine is under load.
         if ((options?.timeout ?? 0) < 8_000) throw timedOut(String(file));
         return "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n";

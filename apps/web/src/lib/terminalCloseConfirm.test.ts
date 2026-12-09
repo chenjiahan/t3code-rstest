@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 
-const { confirmMock, readLocalApiMock, settingsMock, hydrateMock } = vi.hoisted(() => {
-  const confirmMock = vi.fn<(message: string, options?: unknown) => Promise<boolean>>();
-  const readLocalApiMock = vi.fn<
+const { confirmMock, readLocalApiMock, settingsMock, hydrateMock } = rs.hoisted(() => {
+  const confirmMock = rs.fn<(message: string, options?: unknown) => Promise<boolean>>();
+  const readLocalApiMock = rs.fn<
     () =>
       | {
           dialogs: { confirm: (message: string, options?: unknown) => Promise<boolean> };
@@ -13,16 +13,16 @@ const { confirmMock, readLocalApiMock, settingsMock, hydrateMock } = vi.hoisted(
     confirmMock,
     readLocalApiMock,
     settingsMock: { confirmTerminalClose: true },
-    hydrateMock: vi.fn<() => Promise<void>>(),
+    hydrateMock: rs.fn<() => Promise<void>>(),
   };
 });
 
-vi.mock("~/hooks/useSettings", () => ({
+rs.mock("~/hooks/useSettings", () => ({
   getClientSettings: () => settingsMock,
   ensureClientSettingsHydrated: () => hydrateMock(),
 }));
 
-vi.mock("~/localApi", () => ({
+rs.mock("~/localApi", () => ({
   readLocalApi: () => readLocalApiMock(),
 }));
 

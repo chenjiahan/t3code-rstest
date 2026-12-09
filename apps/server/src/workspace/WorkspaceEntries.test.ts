@@ -1,13 +1,14 @@
 // @effect-diagnostics nodeBuiltinImport:off
+import * as actualPromises from "node:fs/promises" with { rstest: "importActual" };
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { FileFinder } from "@ff-labs/fff-node";
-import { it, afterEach, describe, expect } from "@effect/vitest";
+import { it, afterEach, describe, expect } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as ServerConfig from "../config.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -15,9 +16,9 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspaceEntries from "./WorkspaceEntries.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...actual, readdir: vi.fn(actual.readdir) };
+rs.mock("node:fs/promises", () => {
+  const actual = actualPromises;
+  return { ...actual, readdir: rs.fn(actual.readdir) };
 });
 
 const layerTest = Layer.empty.pipe(
@@ -91,7 +92,7 @@ const appendSeparator = (input: string) =>
 
 it.layer(layerTest, { excludeTestServices: true })("WorkspaceEntries", (it) => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    rs.restoreAllMocks();
   });
 
   describe("list", () => {
@@ -530,7 +531,7 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceEntries", (it) => {
         let finders = 0;
         let settle = (): Promise<unknown> => Promise.resolve();
         const createFinder = FileFinder.create.bind(FileFinder);
-        vi.spyOn(FileFinder, "create").mockImplementation((options) => {
+        rs.spyOn(FileFinder, "create").mockImplementation((options) => {
           const created = createFinder(options);
           if (!created.ok) return created;
           const finder = created.value;

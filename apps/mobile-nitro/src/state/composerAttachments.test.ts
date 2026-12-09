@@ -1,34 +1,37 @@
+import * as actualAttachments from "@t3tools/client-runtime/state/attachments" with {
+  rstest: "importActual",
+};
 import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
-const { registry, phaseAtom, configAtom, runAttachmentUploadCycle } = vi.hoisted(() => ({
+const { registry, phaseAtom, configAtom, runAttachmentUploadCycle } = rs.hoisted(() => ({
   registry: { current: undefined as unknown },
   phaseAtom: { current: undefined as unknown },
   configAtom: { current: undefined as unknown },
-  runAttachmentUploadCycle: vi.fn(),
+  runAttachmentUploadCycle: rs.fn(),
 }));
 
-vi.mock("app-t3uikit", () => ({ T3UIKit: vi.fn() }));
-vi.mock("../platform/native.ts", () => ({
+rs.mock("app-t3uikit", () => ({ T3UIKit: rs.fn() }));
+rs.mock("../platform/native.ts", () => ({
   randomUUID: () => "id",
   t3Platform: () => ({ writeCacheFile: async () => {} }),
 }));
-vi.mock("../ui/uikit.ts", () => ({ showAlert: async () => {} }));
-vi.mock("../i18n/messages.ts", () => ({ m: String }));
-vi.mock("../connection/runtime.ts", () => ({ connectionAtomRuntime: {} }));
-vi.mock("./assets.ts", () => ({ assetEnvironment: {} }));
-vi.mock("./registry.ts", () => ({
+rs.mock("../ui/uikit.ts", () => ({ showAlert: async () => {} }));
+rs.mock("../i18n/messages.ts", () => ({ m: String }));
+rs.mock("../connection/runtime.ts", () => ({ connectionAtomRuntime: {} }));
+rs.mock("./assets.ts", () => ({ assetEnvironment: {} }));
+rs.mock("./registry.ts", () => ({
   get appAtomRegistry() {
     return registry.current;
   },
 }));
-vi.mock("./environments.ts", () => ({
+rs.mock("./environments.ts", () => ({
   environmentPresentations: { connectionPhaseAtom: () => phaseAtom.current },
 }));
-vi.mock("./server.ts", () => ({
+rs.mock("./server.ts", () => ({
   environmentSession: {
     sessionStateAtom: () => Atom.make({ scopes: [AuthOrchestrationOperateScope] }),
     preparedConnectionValueAtom: () => Atom.make(Option.some({ httpBaseUrl: "http://host" })),
@@ -37,8 +40,8 @@ vi.mock("./server.ts", () => ({
   serverEnvironment: { configValueAtom: () => configAtom.current },
   sessionHasScope: () => true,
 }));
-vi.mock("@t3tools/client-runtime/state/attachments", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@t3tools/client-runtime/state/attachments")>()),
+rs.mock("@t3tools/client-runtime/state/attachments", () => ({
+  ...actualAttachments,
   createAttachmentEnvironmentAtoms: () => ({}),
   runAttachmentUploadCycle,
 }));
@@ -83,7 +86,7 @@ it("uploads a picked attachment once, after its environment has reconnected", as
 });
 
 it("sends a folded paste as pasted text, and a picked file without a source", async () => {
-  vi.resetModules();
+  rs.resetModules();
   const serverConfig = {
     environment: { capabilities: { fileAttachments: { maxUploadBytes: 1_000_000 } } },
   };

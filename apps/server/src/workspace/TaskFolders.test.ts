@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import {
   type ManagedPolicyDocument,
   type ProjectTrackedFolder,
@@ -399,8 +399,7 @@ it.live("adopts and restores symlinked layout worktrees with relative Git paths"
       const [, major = 0, minor = 0] = (
         /(\d+)\.(\d+)/u.exec(yield* run(tmp, "--version")) ?? []
       ).map(Number);
-      if (major < 2 || (major === 2 && minor < 48))
-        return ctx.skip("Needs Git 2.48 or later for relative worktree paths.");
+      if (major < 2 || (major === 2 && minor < 48)) return ctx.skip(); // Needs Git 2.48 or later for relative worktree paths.
 
       const project = yield* repository("project");
       yield* run(project, "config", "worktree.useRelativePaths", "true");

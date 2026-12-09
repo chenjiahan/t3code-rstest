@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import * as actualRuntime from "../../i18n/runtime" with { rstest: "importActual" };
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
 import { formatCpuPercent } from "./ResourceTelemetryDiagnostics.logic";
 
-const runtime = vi.hoisted(() => ({ formattingLocale: "en" as string | undefined }));
-vi.mock("../../i18n/runtime", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../i18n/runtime")>()),
+const runtime = rs.hoisted(() => ({ formattingLocale: "en" as string | undefined }));
+rs.mock("../../i18n/runtime", () => ({
+  ...actualRuntime,
   getFormattingLocale: () => runtime.formattingLocale,
 }));
 

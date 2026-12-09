@@ -1,5 +1,5 @@
-import { vi } from "vite-plus/test";
-import { assert, describe, it } from "@effect/vitest";
+import { rs } from "@rstest/core";
+import { assert, describe, it } from "effect-rstest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { MspError } from "@muse-code/sdk";
 import {
@@ -379,7 +379,7 @@ const approval = (turnId: string) => ({
   subject: { kind: "shell", command: "touch result.txt" },
 });
 
-vi.mock("node:fs/promises", { spy: true });
+rs.mock("node:fs/promises", { spy: true });
 
 describe("MuseAdapterV2", () => {
   it.effect("connects the thread's MCP credential on native start and resume", () =>

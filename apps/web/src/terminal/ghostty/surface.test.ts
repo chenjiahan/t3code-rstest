@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 import {
   applyTerminalAttachStreamEvent,
   INITIAL_TERMINAL_OUTPUT_CURSOR,
@@ -18,12 +18,6 @@ import {
   type GhosttyTerminalSurfaceOptions,
 } from "./surface";
 
-vi.mock("./vendor/ghostty-vt.wasm?url", async () => ({
-  default: (await import("./vendor/ghostty-vt.wasm?inline")).default,
-}));
-vi.mock("./vendor/ghostty-write-pty.wasm?url&no-inline", async () => ({
-  default: (await import("./vendor/ghostty-write-pty.wasm?inline")).default,
-}));
 
 describe("GhosttyTerminalSurface visibility", () => {
   const surfaces = new Set<GhosttyTerminalSurface>();
@@ -66,12 +60,12 @@ describe("GhosttyTerminalSurface visibility", () => {
   }
 
   function createHarness() {
-    vi.useFakeTimers();
+    rs.useFakeTimers();
     const frames = new Map<number, FrameRequestCallback>();
     const resizeTargets = new Map<(entries: { target: Element }[]) => void, Set<Element>>();
-    const paint = vi.fn((_operation: string, _args: ReadonlyArray<unknown>) => {});
+    const paint = rs.fn((_operation: string, _args: ReadonlyArray<unknown>) => {});
     let frameId = 0;
-    const requestFrame = vi.fn((callback: FrameRequestCallback) => {
+    const requestFrame = rs.fn((callback: FrameRequestCallback) => {
       frames.set(++frameId, callback);
       return frameId;
     });
@@ -145,8 +139,8 @@ describe("GhosttyTerminalSurface visibility", () => {
       createElement: (tag: string) => (tag === "canvas" ? canvas : new TerminalTestElement()),
       fonts: Object.assign(new EventTarget(), { load: async () => [], add() {} }),
     };
-    vi.stubGlobal("document", fakeDocument);
-    vi.stubGlobal(
+    rs.stubGlobal("document", fakeDocument);
+    rs.stubGlobal(
       "window",
       Object.assign(new EventTarget(), {
         devicePixelRatio: 1,
@@ -160,7 +154,7 @@ describe("GhosttyTerminalSurface visibility", () => {
         matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
       }),
     );
-    vi.stubGlobal(
+    rs.stubGlobal(
       "ResizeObserver",
       class {
         constructor(private readonly callback: (entries: { target: Element }[]) => void) {
@@ -177,8 +171,8 @@ describe("GhosttyTerminalSurface visibility", () => {
         }
       },
     );
-    const snapshot = vi.spyOn(GhosttyTerminalCore.prototype, "snapshot");
-    const onData = vi.fn<(data: string) => void>();
+    const snapshot = rs.spyOn(GhosttyTerminalCore.prototype, "snapshot");
+    const onData = rs.fn<(data: string) => void>();
 
     return {
       canvas,
@@ -264,13 +258,13 @@ describe("GhosttyTerminalSurface visibility", () => {
   afterEach(() => {
     for (const surface of surfaces) surface.dispose();
     surfaces.clear();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
+    rs.useRealTimers();
+    rs.unstubAllGlobals();
+    rs.restoreAllMocks();
   });
 
   it("preserves shell Ctrl+A and ordinary application navigation", async () => {
-    vi.stubGlobal("navigator", { platform: "Linux x86_64" });
+    rs.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();
     const surface = await harness.create({ beforeKey: () => true });
     key(surface, "a", "KeyA", { ctrlKey: true });
@@ -289,11 +283,11 @@ describe("GhosttyTerminalSurface visibility", () => {
   });
 
   it("copies on Ctrl+Shift+C when a non-Latin layout reports another letter on KeyC", async () => {
-    vi.stubGlobal("navigator", { platform: "Linux x86_64" });
+    rs.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();
     const surface = await harness.create({ beforeKey: () => true });
     Object.assign(surface.input, { select() {} });
-    const execCommand = vi.fn(() => true);
+    const execCommand = rs.fn(() => true);
     Object.assign(document, { execCommand });
     surface.write("SELECTED_OUTPUT");
     surface.selectAll();
@@ -304,7 +298,7 @@ describe("GhosttyTerminalSurface visibility", () => {
   });
 
   it("sends nothing for Ctrl+Shift+C or Ctrl+Insert without a selection but keeps Ctrl+C", async () => {
-    vi.stubGlobal("navigator", { platform: "Linux x86_64" });
+    rs.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();
     const surface = await harness.create({ beforeKey: () => true });
     key(surface, "C", "KeyC", { ctrlKey: true, shiftKey: true });
@@ -316,7 +310,7 @@ describe("GhosttyTerminalSurface visibility", () => {
   });
 
   it("sends nothing for Cmd+C on macOS without a selection", async () => {
-    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    rs.stubGlobal("navigator", { platform: "MacIntel" });
     const harness = createHarness();
     const surface = await harness.create({ beforeKey: () => true });
     key(surface, "c", "KeyC", { metaKey: true });
@@ -345,7 +339,7 @@ describe("GhosttyTerminalSurface visibility", () => {
   });
 
   it("reports focus transitions only while DEC 1004 is enabled", async () => {
-    vi.stubGlobal("navigator", { platform: "Linux x86_64" });
+    rs.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();
     const surface = await harness.create();
     const blur = () => surface.input.dispatchEvent(new Event("blur"));
@@ -376,7 +370,7 @@ describe("GhosttyTerminalSurface visibility", () => {
   it.each(["native", "clipboard"])("pastes once when %s arrives first", async (first) => {
     const harness = createHarness();
     const read = Promise.resolve("echo hi");
-    vi.stubGlobal("navigator", {
+    rs.stubGlobal("navigator", {
       platform: "MacIntel",
       clipboard: { readText: () => read },
     });
@@ -395,7 +389,7 @@ describe("GhosttyTerminalSurface visibility", () => {
     async (end) => {
       const harness = createHarness();
       const read = Promise.resolve("echo hi");
-      vi.stubGlobal("navigator", {
+      rs.stubGlobal("navigator", {
         platform: "MacIntel",
         clipboard: { readText: () => read },
       });
@@ -483,14 +477,14 @@ describe("GhosttyTerminalSurface visibility", () => {
   ])(
     "validates a quick click without waiting for hover: $scenario",
     async ({ scenario, exists }) => {
-      vi.stubGlobal("navigator", { platform: "Linux x86_64" });
+      rs.stubGlobal("navigator", { platform: "Linux x86_64" });
       const harness = createHarness();
       let resolveValidation!: (exists: boolean) => void;
       const validation = new Promise<boolean>((resolve) => {
         resolveValidation = resolve;
       });
-      const validateLink = vi.fn(() => validation);
-      const onLinkActivate = vi.fn();
+      const validateLink = rs.fn(() => validation);
+      const onLinkActivate = rs.fn();
       const surface = await harness.create({
         beforeKey: () => true,
         canActivateLink: () => false,
@@ -614,7 +608,7 @@ describe("applyTerminalCopyEvent", () => {
       preventDefault: false,
       claimWriteFallback: false,
     });
-    expect(applyTerminalCopyEvent("", { setData: vi.fn() })).toEqual({
+    expect(applyTerminalCopyEvent("", { setData: rs.fn() })).toEqual({
       preventDefault: false,
       claimWriteFallback: false,
     });

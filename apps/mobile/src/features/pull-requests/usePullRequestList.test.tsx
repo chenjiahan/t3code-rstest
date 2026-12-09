@@ -7,15 +7,15 @@ import {
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
 type ListOverride = (
   input: PullRequestListInput,
 ) => Partial<PullRequestListResult> | Promise<Partial<PullRequestListResult>>;
-const mocks = vi.hoisted(() => ({ failPage: false, onList: null as ListOverride | null }));
+const mocks = rs.hoisted(() => ({ failPage: false, onList: null as ListOverride | null }));
 
-vi.mock("../../connection/catalog", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("../../connection/catalog", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     environmentCatalog: {
       sessionGenerationAtom: Atom.family((_environmentId: string) => Atom.make(0)),
@@ -23,10 +23,10 @@ vi.mock("../../connection/catalog", async () => {
   };
 });
 
-vi.mock("../../state/pull-requests", async () => {
-  const { AsyncResult, Atom } = await import("effect/reactivity");
-  const Effect = await import("effect/Effect");
-  const Schema = await import("effect/Schema");
+rs.mock("../../state/pull-requests", () => {
+  const { AsyncResult, Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
+  const Schema = require("effect/Schema") as typeof import("effect/Schema");
   class PullRequestListTestError extends Schema.TaggedError<PullRequestListTestError>()(
     "PullRequestListTestError",
     { message: Schema.String },
@@ -58,7 +58,8 @@ vi.mock("../../state/pull-requests", async () => {
       }),
     );
   });
-  const { EMPTY_PULL_REQUEST_STATS_CACHE, pullRequestListHead } = await import("./pullRequestList");
+  const { EMPTY_PULL_REQUEST_STATS_CACHE, pullRequestListHead } =
+    require("./pullRequestList") as typeof import("./pullRequestList");
   const pages = Atom.family((_key: string) =>
     Atom.make<ReturnType<typeof pullRequestListHead> | null>(null),
   );

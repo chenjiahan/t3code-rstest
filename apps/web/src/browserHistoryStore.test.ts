@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 import {
   type BrowserProfileId,
   EnvironmentId,
@@ -8,8 +8,8 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 
-const { readPreparedConnection, entities, settingsHydration } = vi.hoisted(() => ({
-  readPreparedConnection: vi.fn<() => { httpBaseUrl: string } | null>(() => null),
+const { readPreparedConnection, entities, settingsHydration } = rs.hoisted(() => ({
+  readPreparedConnection: rs.fn<() => { httpBaseUrl: string } | null>(() => null),
   entities: {
     projects: [] as Array<Record<string, unknown>>,
     shellProjectId: null as string | null,
@@ -21,8 +21,8 @@ const { readPreparedConnection, entities, settingsHydration } = vi.hoisted(() =>
   },
 }));
 
-vi.mock("~/state/session", () => ({ readPreparedConnection }));
-vi.mock("~/state/entities", () => ({
+rs.mock("~/state/session", () => ({ readPreparedConnection }));
+rs.mock("~/state/entities", () => ({
   readThreadShell: () => (entities.shellProjectId ? { projectId: entities.shellProjectId } : null),
   readProject: (ref: { environmentId: string; projectId: string }) =>
     entities.projects.find(
@@ -32,8 +32,9 @@ vi.mock("~/state/entities", () => ({
   useProjects: () => entities.projects,
   useQuietThreadShell: () => null,
 }));
-vi.mock("./hooks/useSettings", async () => {
-  const { DEFAULT_CLIENT_SETTINGS } = await import("@t3tools/contracts/settings");
+rs.mock("./hooks/useSettings", () => {
+  const { DEFAULT_CLIENT_SETTINGS } =
+    require("@t3tools/contracts/settings") as typeof import("@t3tools/contracts/settings");
   return {
     getClientSettings: () => DEFAULT_CLIENT_SETTINGS,
     useClientSettings: () => DEFAULT_CLIENT_SETTINGS,
@@ -41,7 +42,7 @@ vi.mock("./hooks/useSettings", async () => {
     ensureClientSettingsHydrated: () => settingsHydration.promise,
   };
 });
-vi.mock("~/state/environments", () => ({
+rs.mock("~/state/environments", () => ({
   readPrimaryEnvironmentId: () => null,
   usePrimaryEnvironmentId: () => null,
 }));
@@ -64,7 +65,9 @@ beforeEach(() => {
   settingsHydration.promise = Promise.resolve();
   useComposerDraftStore.setState({ draftThreadsByThreadKey: {} });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  rs.restoreAllMocks();
+});
 
 describe("normalizeHistoryUrl", () => {
   it("normalizes bare loopback hosts to http and keeps path/query", () => {

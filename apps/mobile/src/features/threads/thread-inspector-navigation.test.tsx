@@ -3,21 +3,21 @@ import * as React from "react";
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
-const harness = vi.hoisted(() => ({
+const harness = rs.hoisted(() => ({
   dispatch: (_action: unknown) => {},
   getState: (): unknown => undefined,
   getRoute: (): unknown => undefined,
   inspectorSupported: true,
 }));
 
-vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
-vi.mock("../layout/AdaptiveWorkspaceLayout", () => ({
+rs.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+rs.mock("../layout/AdaptiveWorkspaceLayout", () => ({
   useWorkspacePaneState: () => ({ fileInspector: { supported: harness.inspectorSupported } }),
 }));
-vi.mock("@react-navigation/native", async () => {
-  const { createRequire } = await import("node:module");
+rs.mock("@react-navigation/native", () => {
+  const { createRequire } = process.getBuiltinModule("node:module");
   const requireNavigation = createRequire(
     createRequire(import.meta.url).resolve("@react-navigation/native/package.json"),
   );

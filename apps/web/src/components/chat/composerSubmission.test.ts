@@ -1,5 +1,5 @@
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import { isComposerSubmissionBlocked, submitComposerDraft } from "./composerSubmission";
 
@@ -8,7 +8,7 @@ describe("submitComposerDraft", () => {
     let draft = "x".repeat(PROVIDER_SEND_TURN_MAX_INPUT_CHARS + 1);
     let validationMessage: string | null = null;
     const dispatchedDrafts: string[] = [];
-    const preventDefault = vi.fn();
+    const preventDefault = rs.fn();
 
     const submit = () => {
       const result = submitComposerDraft({
@@ -39,7 +39,7 @@ describe("submitComposerDraft", () => {
   });
 
   it("does not finish submission when the send boundary rejects composed provider input", () => {
-    const preventDefault = vi.fn();
+    const preventDefault = rs.fn();
 
     const result = submitComposerDraft({
       prompt: "Sendable raw draft",

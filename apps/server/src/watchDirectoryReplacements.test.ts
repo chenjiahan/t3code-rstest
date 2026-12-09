@@ -1,5 +1,7 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off - the partial mock delegates to the real Node module.
+import * as actualNodeFs from "node:fs" with { rstest: "importActual" };
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -7,13 +9,13 @@ import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { watchDirectoryPath } from "./watchDirectoryReplacements.ts";
 
 // Watches under this root open but report only what a test sends, as a macOS watch can stay
 // silent before it is armed. Their paths resolve to themselves unless linked or missing.
-const silent = vi.hoisted(() => ({
+const silent = rs.hoisted(() => ({
   root: "/silent-watch",
   owns(path: unknown): path is string {
     return (
@@ -26,8 +28,8 @@ const silent = vi.hoisted(() => ({
   listeners: new Map<string, (event: string, filename: string | null) => void>(),
 }));
 
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
+rs.mock("node:fs", () => {
+  const actual = actualNodeFs;
   const watch = (...args: Parameters<typeof actual.watch>) => {
     const [path, listener] = args;
     if (!silent.owns(path)) return actual.watch(...args);

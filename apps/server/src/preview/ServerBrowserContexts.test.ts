@@ -3,29 +3,29 @@ import * as NodeEvents from "node:events";
 
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { chromium, type Browser, type BrowserContext, type BrowserType } from "playwright-core";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import { ServerBrowserContexts } from "./ServerBrowserContexts.ts";
 
-const launches = vi.hoisted(() => ({
-  launch: vi.fn<BrowserType["launch"]>(),
-  persistent: vi.fn<BrowserType["launchPersistentContext"]>(),
-  mkdir: vi.fn().mockResolvedValue(undefined),
-  rm: vi.fn().mockResolvedValue(undefined),
+const launches = rs.hoisted(() => ({
+  launch: rs.fn<BrowserType["launch"]>(),
+  persistent: rs.fn<BrowserType["launchPersistentContext"]>(),
+  mkdir: rs.fn().mockResolvedValue(undefined),
+  rm: rs.fn().mockResolvedValue(undefined),
 }));
-vi.spyOn(chromium, "launch").mockImplementation(launches.launch);
-vi.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
-vi.mock("node:fs/promises", () => ({ mkdir: launches.mkdir, rm: launches.rm }));
+rs.spyOn(chromium, "launch").mockImplementation(launches.launch);
+rs.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
+rs.mock("node:fs/promises", () => ({ mkdir: launches.mkdir, rm: launches.rm }));
 
 const makeContext = () => {
   const events = new NodeEvents.EventEmitter();
   let closed = false;
   return {
-    on: vi.fn((event: string, listener: () => void) => events.on(event, listener)),
-    pages: vi.fn(() => []),
-    newPage: vi.fn(async () => ({ once: vi.fn() })),
+    on: rs.fn((event: string, listener: () => void) => events.on(event, listener)),
+    pages: rs.fn(() => []),
+    newPage: rs.fn(async () => ({ once: rs.fn() })),
     isClosed: () => closed,
-    close: vi.fn(async () => {
+    close: rs.fn(async () => {
       if (!closed) {
         closed = true;
         events.emit("close");
@@ -40,13 +40,13 @@ const makeBrowser = () => {
   return {
     created: contexts,
     contexts: () => contexts.filter((context) => !context.isClosed()),
-    on: vi.fn((event: string, listener: () => void) => events.on(event, listener)),
-    newContext: vi.fn(async () => {
+    on: rs.fn((event: string, listener: () => void) => events.on(event, listener)),
+    newContext: rs.fn(async () => {
       const context = makeContext();
       contexts.push(context);
       return context as unknown as BrowserContext;
     }),
-    close: vi.fn(async () => {
+    close: rs.fn(async () => {
       for (const context of contexts) await context.close();
       events.emit("disconnected");
     }),
@@ -55,18 +55,18 @@ const makeBrowser = () => {
 
 const options = () => ({
   profilesDir: "/test/profiles",
-  executable: vi.fn(async () => "/test/chromium"),
+  executable: rs.fn(async () => "/test/chromium"),
   env: {},
   chrome: { version: "157.0.8103.78", platform: "linux" as NodeJS.Platform },
 });
 
 const withLauncher = () => {
-  const release = vi.fn(async () => {});
+  const release = rs.fn(async () => {});
   return {
     release,
     configuration: {
       ...options(),
-      launcher: vi.fn(async (executable: string) => ({ path: `${executable}-launcher`, release })),
+      launcher: rs.fn(async (executable: string) => ({ path: `${executable}-launcher`, release })),
     },
   };
 };
@@ -80,7 +80,7 @@ beforeEach(() => {
 
 describe("ServerBrowserContexts", () => {
   it("closes the shared browser only after it holds no context for the idle period", async () => {
-    vi.useFakeTimers();
+    rs.useFakeTimers();
     try {
       const first = makeBrowser();
       const second = makeBrowser();
@@ -91,22 +91,22 @@ describe("ServerBrowserContexts", () => {
       const agent = await pool.contextFor("default", "agent");
       await pool.scratchPage();
       await agent.close();
-      await vi.advanceTimersByTimeAsync(10);
+      await rs.advanceTimersByTimeAsync(10);
       expect(first.close).not.toHaveBeenCalled();
       await first.created[1]!.close();
-      await vi.advanceTimersByTimeAsync(9);
+      await rs.advanceTimersByTimeAsync(9);
       const next = await pool.contextFor("default", "next");
-      await vi.advanceTimersByTimeAsync(10);
+      await rs.advanceTimersByTimeAsync(10);
       expect(first.close).not.toHaveBeenCalled();
       await next.close();
-      await vi.advanceTimersByTimeAsync(10);
+      await rs.advanceTimersByTimeAsync(10);
       expect(first.close).toHaveBeenCalledOnce();
       await pool.contextFor("default", "later");
       expect(launches.launch).toHaveBeenCalledTimes(2);
       expect(second.newContext).toHaveBeenCalledOnce();
       await pool.close();
     } finally {
-      vi.useRealTimers();
+      rs.useRealTimers();
     }
   });
 
@@ -171,7 +171,7 @@ describe("ServerBrowserContexts", () => {
     const browser = makeBrowser();
     launches.persistent.mockResolvedValue(human as unknown as BrowserContext);
     launches.launch.mockResolvedValue(browser as unknown as Browser);
-    const onContextClose = vi.fn();
+    const onContextClose = rs.fn();
     const pool = new ServerBrowserContexts({ ...options(), onContextClose });
     const persistent = await pool.contextFor("work/team");
     const agent = await pool.contextFor("work/team", "agent");

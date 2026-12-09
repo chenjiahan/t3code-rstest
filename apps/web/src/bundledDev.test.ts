@@ -8,7 +8,7 @@ import * as NodeUtil from "node:util";
 
 import react from "@vitejs/plugin-react";
 import { createServer } from "vite-plus";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "@rstest/core";
 
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
 

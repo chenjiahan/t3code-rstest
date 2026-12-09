@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
 import { COMPOSER_CONTEXT_CLIPBOARD_MIME } from "@t3tools/shared/composerContextClipboard";
 
@@ -6,14 +6,14 @@ import { writePngToClipboard, writeTextToClipboard } from "./useCopyToClipboard"
 
 describe("writeTextToClipboard", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
   });
 
   it("keeps caller-built rich HTML when attaching a context fragment", async () => {
-    const write = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("navigator", { clipboard: { write, writeText: vi.fn() } });
-    vi.stubGlobal(
+    const write = rs.fn().mockResolvedValue(undefined);
+    rs.stubGlobal("window", {});
+    rs.stubGlobal("navigator", { clipboard: { write, writeText: rs.fn() } });
+    rs.stubGlobal(
       "ClipboardItem",
       class {
         constructor(readonly data: Record<string, Blob>) {}
@@ -38,13 +38,13 @@ describe("writeTextToClipboard", () => {
 
 describe("writePngToClipboard", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
   });
 
   it("starts the write before the image is ready, so the click still counts", async () => {
-    const write = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { clipboard: { write } });
-    vi.stubGlobal(
+    const write = rs.fn().mockResolvedValue(undefined);
+    rs.stubGlobal("navigator", { clipboard: { write } });
+    rs.stubGlobal(
       "ClipboardItem",
       class {
         constructor(readonly data: Record<string, Promise<Blob>>) {}

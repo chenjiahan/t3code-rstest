@@ -1,16 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
-const io = vi.hoisted(() => ({
-  platform: vi.fn(() => "win32"),
-  stat: vi.fn(() => ({ isCharacterDevice: (): boolean => true })),
-  open: vi.fn(() => 42),
-  close: vi.fn(),
-  isatty: vi.fn((fd: number) => fd !== 0),
+const io = rs.hoisted(() => ({
+  platform: rs.fn(() => "win32"),
+  stat: rs.fn(() => ({ isCharacterDevice: (): boolean => true })),
+  open: rs.fn(() => 42),
+  close: rs.fn(),
+  isatty: rs.fn((fd: number) => fd !== 0),
 }));
 
-vi.mock("node:fs", () => ({ fstatSync: io.stat, openSync: io.open, closeSync: io.close }));
-vi.mock("node:tty", async () => {
-  const { EventEmitter } = await import("node:events");
+rs.mock("node:fs", () => ({ fstatSync: io.stat, openSync: io.open, closeSync: io.close }));
+rs.mock("node:tty", () => {
+  const { EventEmitter } = require("node:events") as typeof import("node:events");
   return {
     isatty: io.isatty,
     ReadStream: class extends EventEmitter {
@@ -18,24 +18,24 @@ vi.mock("node:tty", async () => {
       readonly _readableState = { reading: true };
       _handle: { reading: boolean; readStop: () => void } | undefined = {
         reading: true,
-        readStop: vi.fn(),
+        readStop: rs.fn(),
       };
     },
   };
 });
-vi.mock("@t3tools/shared/HostProcess", () => ({ Platform: { defaultValue: io.platform } }));
+rs.mock("@t3tools/shared/HostProcess", () => ({ Platform: { defaultValue: io.platform } }));
 
 const originalStdin = Object.getOwnPropertyDescriptor(process, "stdin")!;
 
 beforeEach(() => {
-  vi.resetModules();
-  vi.resetAllMocks();
-  vi.stubEnv("T3CODE_DESKTOP_CLI_LAUNCHER", "1");
+  rs.resetModules();
+  rs.resetAllMocks();
+  rs.stubEnv("T3CODE_DESKTOP_CLI_LAUNCHER", "1");
 });
 
 afterEach(() => {
   Object.defineProperty(process, "stdin", originalStdin);
-  vi.unstubAllEnvs();
+  rs.unstubAllEnvs();
 });
 
 describe("attachConsoleStdin", () => {

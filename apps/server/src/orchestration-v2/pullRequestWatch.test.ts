@@ -3,7 +3,7 @@ import {
   PullRequestComment,
   ThreadPullRequestWatch,
 } from "@t3tools/contracts";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 
 import {
   PULL_REQUEST_WATCH_WAKE_LIMIT,

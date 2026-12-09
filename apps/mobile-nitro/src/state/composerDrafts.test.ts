@@ -4,12 +4,12 @@ import {
   threadContextRecord,
 } from "@t3tools/shared/composerContextReferences";
 import { AtomRegistry } from "effect/reactivity";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
-vi.mock("../platform/native.ts", () => ({
+rs.mock("../platform/native.ts", () => ({
   t3Platform: () => ({ readCacheFile: async () => undefined, writeCacheFile: async () => {} }),
 }));
-vi.mock("./registry.ts", () => ({ appAtomRegistry: AtomRegistry.make() }));
+rs.mock("./registry.ts", () => ({ appAtomRegistry: AtomRegistry.make() }));
 
 const { addComposerDraftRecord, composerDraftContext } = await import("./composerDrafts.ts");
 

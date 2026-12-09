@@ -1,6 +1,6 @@
 import * as NodeSqlite from "node:sqlite";
 
-import { assert, it, vi } from "@effect/vitest";
+import { assert, it, rs } from "effect-rstest";
 import {
   EnvironmentId,
   EventId,
@@ -3650,7 +3650,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       const itemId = TurnItemId.make("item:streamed-payload-parse");
 
       const parsedPayloads = yield* Effect.acquireUseRelease(
-        Effect.sync(() => vi.spyOn(JSON, "parse")),
+        Effect.sync(() => rs.spyOn(JSON, "parse")),
         (parse) =>
           Effect.gen(function* () {
             yield* store.apply({

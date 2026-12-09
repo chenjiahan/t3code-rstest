@@ -1,5 +1,5 @@
-import { describe, expect, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -9,10 +9,10 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as RelayConfiguration from "../Config.ts";
 import * as T3ChatAccounts from "./T3ChatAccounts.ts";
 
-const clerk = vi.hoisted(() => ({
+const clerk = rs.hoisted(() => ({
   getUser: async (): Promise<unknown> => ({ primaryEmailAddress: { emailAddress: "a@b.co" } }),
 }));
-vi.mock("@clerk/backend", () => ({
+rs.mock("@clerk/backend", () => ({
   createClerkClient: () => ({ users: { getUser: () => clerk.getUser() } }),
 }));
 

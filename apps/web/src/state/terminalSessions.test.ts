@@ -1,19 +1,19 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 import { EnvironmentId, ThreadId, type TerminalSummary } from "@t3tools/contracts";
 import { selectRunningSubprocessTerminalIds } from "@t3tools/client-runtime/state/terminal";
 import { AsyncResult } from "effect/reactivity";
 
 import { selectKnownTerminalSessions } from "./terminalSessions";
 
-const attachCalls = vi.hoisted(() => [] as unknown[]);
-const metadataAtom = await vi.hoisted(async () => {
+const attachCalls = rs.hoisted(() => [] as unknown[]);
+const metadataAtom = await rs.hoisted(async () => {
   const { AsyncResult, Atom } = await import("effect/reactivity");
   return Atom.make<AsyncResult.AsyncResult<ReadonlyArray<TerminalSummary>>>(
     AsyncResult.initial(true),
   );
 });
-vi.mock("./terminal", async () => {
-  const { AsyncResult, Atom } = await import("effect/reactivity");
+rs.mock("./terminal", () => {
+  const { AsyncResult, Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     terminalEnvironment: {
       attach: (request: unknown) => {
@@ -24,8 +24,8 @@ vi.mock("./terminal", async () => {
     },
   };
 });
-vi.mock("./session", async () => {
-  const { AsyncResult, Atom } = await import("effect/reactivity");
+rs.mock("./session", () => {
+  const { AsyncResult, Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   const granted = Atom.make(AsyncResult.success({}));
   return {
     environmentSession: { sessionStateAtom: () => granted },

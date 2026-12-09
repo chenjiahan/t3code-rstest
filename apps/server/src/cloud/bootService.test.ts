@@ -1,7 +1,9 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off - the partial mock delegates to the real Node module.
+import * as actualNodeFs from "node:fs" with { rstest: "importActual" };
 import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@t3tools/contracts";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -14,7 +16,7 @@ import * as Path from "effect/Path";
 import { CliError } from "effect/cli";
 import { HttpClient } from "effect/http";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as ProcessRunner from "../processRunner.ts";
 import { serviceLauncherLockPath } from "../serviceLauncher.ts";
@@ -32,9 +34,9 @@ import {
   serviceStateHasPendingUpdate,
 } from "./serviceProtocol.ts";
 
-const leaseObserver = vi.hoisted(() => ({ contended: (_destination: string) => {} }));
-vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs")>();
+const leaseObserver = rs.hoisted(() => ({ contended: (_destination: string) => {} }));
+rs.mock("node:fs", () => {
+  const actual = actualNodeFs;
   return {
     ...actual,
     renameSync: (...args: Parameters<typeof actual.renameSync>) => {

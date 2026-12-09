@@ -3,7 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect's Crypto has no generateKeyPairSync.
 import * as NodeCrypto from "node:crypto";
 import * as EffectNodeCrypto from "@effect/platform-node/NodeCrypto";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import { RelayApi, RelayHookDeliveryProofPayload } from "@t3tools/contracts/relay";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";

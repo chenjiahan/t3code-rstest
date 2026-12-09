@@ -4,7 +4,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-requests";
 import { ApprovalRequestId, EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, rs } from "@rstest/core";
 import { useComposerDraftStore } from "./composerDraftStore";
 import { formatInlineContextReference } from "./lib/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
@@ -18,8 +18,8 @@ import {
   useQuestionAttachmentPreparation,
 } from "./questionAttachments";
 
-const release = vi.hoisted(() => vi.fn());
-vi.mock("./lib/attachmentUploadQueue", () => ({ releaseDraftAttachments: release }));
+const release = rs.hoisted(() => rs.fn());
+rs.mock("./lib/attachmentUploadQueue", () => ({ releaseDraftAttachments: release }));
 const environmentId = EnvironmentId.make("environment-1");
 const threadId = ThreadId.make("thread-1");
 const requestId = ApprovalRequestId.make("request-1");
@@ -30,7 +30,7 @@ beforeEach(() => {
   release.mockClear();
 });
 it("keeps question files separate from the normal draft and other questions", () => {
-  const revoke = vi.spyOn(URL, "revokeObjectURL");
+  const revoke = rs.spyOn(URL, "revokeObjectURL");
   const store = useComposerDraftStore.getState();
   const first = questionAttachmentDraftId(environmentId, threadId, requestId, "first");
   const second = questionAttachmentDraftId(environmentId, threadId, requestId, "second");

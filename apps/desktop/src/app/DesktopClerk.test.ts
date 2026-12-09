@@ -7,10 +7,10 @@ import * as NodePathLayer from "@effect/platform-node/NodePath";
 import { codexAuthHandoffUrl, readCodexAuthDelivery } from "@t3tools/shared/codexAuthHandoff";
 import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { afterAll, beforeEach, vi } from "vite-plus/test";
+import { afterAll, beforeEach, rs } from "@rstest/core";
 
 const clerkStateDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-clerk-"));
 afterAll(() => {
@@ -18,22 +18,22 @@ afterAll(() => {
 });
 
 const { createClerkBridgeMock, requestSingleInstanceLockMock, storageAdapter, storageMock } =
-  vi.hoisted(() => ({
-    createClerkBridgeMock: vi.fn(),
-    requestSingleInstanceLockMock: vi.fn(() => true),
+  rs.hoisted(() => ({
+    createClerkBridgeMock: rs.fn(),
+    requestSingleInstanceLockMock: rs.fn(() => true),
     storageAdapter: {
-      getItem: vi.fn(),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
+      getItem: rs.fn(),
+      setItem: rs.fn(),
+      removeItem: rs.fn(),
     },
-    storageMock: vi.fn(),
+    storageMock: rs.fn(),
   }));
 
-vi.mock("@clerk/electron", () => ({
+rs.mock("@clerk/electron", () => ({
   createClerkBridge: createClerkBridgeMock,
 }));
 
-vi.mock("@clerk/electron/storage", () => ({
+rs.mock("@clerk/electron/storage", () => ({
   storage: storageMock,
 }));
 import * as Exit from "effect/Exit";
@@ -145,7 +145,7 @@ describe("DesktopClerk", () => {
       storageMock.mockReturnValue(storageAdapter);
       createClerkBridgeMock.mockImplementation(() => {
         events.push("createClerkBridge");
-        return { cleanup: vi.fn(), isPrimaryInstance: true };
+        return { cleanup: rs.fn(), isPrimaryInstance: true };
       });
       // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- The assertion IS that the layer builds synchronously; it.effect would mask a regression to async.
       Effect.runSync(
@@ -174,8 +174,8 @@ describe("DesktopClerk", () => {
     "reveals the running window when a second instance launches %s",
     (entry) => {
       storageMock.mockReturnValue(storageAdapter);
-      createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
-      const quit = vi.fn();
+      createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
+      const quit = rs.fn();
       const listeners = new Map<string, (...args: unknown[]) => void>();
       const revealed = Promise.withResolvers<unknown>();
       const window = { id: 1 };
@@ -211,7 +211,7 @@ describe("DesktopClerk", () => {
 
   it.effect("delivers each queued startup link once, before later links", () => {
     storageMock.mockReturnValue(storageAdapter);
-    createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+    createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const received: string[] = [];
     const first = "t3code://new?prompt=first";
@@ -265,7 +265,7 @@ describe("DesktopClerk", () => {
     (platform) =>
       Effect.gen(function* () {
         requestSingleInstanceLockMock.mockReturnValueOnce(false);
-        createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+        createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
         const events: string[] = [];
         const runtime = layerDesktopClerk(false, events, platform).pipe(
           Layer.flatMap(() =>
@@ -294,10 +294,10 @@ it.effect(
   "provider auth deep links navigate and reveal the running desktop without handling Clerk URLs",
   () => {
     storageMock.mockReturnValue(storageAdapter);
-    createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+    createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const revealed = Promise.withResolvers<void>();
-    const loadURL = vi.fn(async (_url: string) => undefined);
+    const loadURL = rs.fn(async (_url: string) => undefined);
     const window = { loadURL };
     const electronApp = {
       on: (name: string, listener: (...args: unknown[]) => void) =>
@@ -312,7 +312,7 @@ it.effect(
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
       yield* clerk.configure;
-      const event = { preventDefault: vi.fn() };
+      const event = { preventDefault: rs.fn() };
       listeners.get("open-url")!(event, "t3code-dev://app/auth/callback?code=clerk-code");
       listeners.get("open-url")!(event, "t3code://app/welcome");
       assert.equal(loadURL.mock.calls.length, 0);
@@ -342,7 +342,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
   (entry) =>
     Effect.gen(function* () {
       storageMock.mockReturnValue(storageAdapter);
-      createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+      createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
       const port = yield* Effect.promise(async () => {
         const server = NodeHttp.createServer();
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -402,7 +402,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
         }
         yield* clerk.configure;
         if (entry === "open-url") {
-          const event = { preventDefault: vi.fn() };
+          const event = { preventDefault: rs.fn() };
           listeners.get("open-url")!(event, link);
           assert.strictEqual(event.preventDefault.mock.calls.length, 1);
         }
@@ -427,7 +427,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
 it.effect("hands web and app links to the renderer and leaves other links alone", () =>
   Effect.gen(function* () {
     storageMock.mockReturnValue(storageAdapter);
-    createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+    createClerkBridgeMock.mockReturnValue({ cleanup: rs.fn(), isPrimaryInstance: true });
     const listeners = new Map<string, (...args: unknown[]) => void>();
     const electronApp = {
       whenReady: Effect.void,
@@ -442,7 +442,7 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
       const clerk = yield* DesktopClerk.DesktopClerk;
       yield* clerk.configure;
       const open = (url: string) => {
-        const event = { preventDefault: vi.fn() };
+        const event = { preventDefault: rs.fn() };
         listeners.get("open-url")!(event, url);
         return event.preventDefault.mock.calls.length;
       };

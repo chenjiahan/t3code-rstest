@@ -1,6 +1,6 @@
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import {
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2Run,

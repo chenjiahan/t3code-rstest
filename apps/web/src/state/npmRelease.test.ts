@@ -1,23 +1,23 @@
 import * as NodeAssert from "node:assert/strict";
 
 import { EnvironmentId, ServerConfig } from "@t3tools/contracts";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { npmReleaseAtom } from "./npmRelease";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { serverEnvironment } from "./server";
 
-vi.mock("./server", () => ({
-  serverEnvironment: { npmRelease: vi.fn(), configValueAtom: vi.fn() },
+rs.mock("./server", () => ({
+  serverEnvironment: { npmRelease: rs.fn(), configValueAtom: rs.fn() },
 }));
-vi.mock("./presentation", () => ({
+rs.mock("./presentation", () => ({
   environmentSummaries: { connectedEnvironmentIdsAtom: Atom.make(["first", "second"]) },
 }));
-vi.mock("./primaryEnvironment", () => ({
+rs.mock("./primaryEnvironment", () => ({
   primaryEnvironmentIdAtom: Atom.make<EnvironmentId | null>(null),
 }));
 
@@ -60,10 +60,10 @@ const configFor = (environmentId: EnvironmentId | null, supported = true) =>
   });
 
 function setup(supported = true) {
-  vi.mocked(serverEnvironment.configValueAtom)
+  rs.mocked(serverEnvironment.configValueAtom)
     .mockReset()
     .mockImplementation((environmentId) => Atom.make(configFor(environmentId, supported)));
-  return vi.mocked(serverEnvironment.npmRelease).mockReset();
+  return rs.mocked(serverEnvironment.npmRelease).mockReset();
 }
 
 it.effect(

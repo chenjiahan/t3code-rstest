@@ -1,5 +1,6 @@
+import * as actualClient from "./client.ts" with { rstest: "importActual" };
 import { type ClientActivityReportInput, EnvironmentId, WS_METHODS } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -9,17 +10,17 @@ import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { AVAILABLE_CONNECTION_STATE, type SupervisorConnectionState } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 
-const reports = vi.hoisted((): Array<ClientActivityReportInput> => []);
+const reports = rs.hoisted((): Array<ClientActivityReportInput> => []);
 
-vi.mock("./client.ts", async (importOriginal) => {
-  const { void: sent } = await import("effect/Effect");
+rs.mock("./client.ts", () => {
+  const { void: sent } = require("effect/Effect") as typeof import("effect/Effect");
   return {
-    ...(await importOriginal<typeof import("./client.ts")>()),
+    ...actualClient,
     request: (_method: string, input: ClientActivityReportInput) => {
       reports.push(input);
       return sent;

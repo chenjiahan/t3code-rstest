@@ -5,7 +5,13 @@ import { getPropertyName, unwrapExpression } from "../utils.ts";
 
 const BROWSER_TEST_FILE = /\.browser\.test\.[cm]?[jt]sx?$/u;
 const LIFECYCLE_HOOKS = new Set(["afterAll", "afterEach", "beforeAll", "beforeEach"]);
-const TEST_RUNNERS = new Set(["@effect/vitest", "vite-plus/test", "vitest"]);
+const TEST_RUNNERS = new Set([
+  "@rstest/core",
+  "effect-rstest",
+  "@effect/vitest",
+  "vite-plus/test",
+  "vitest",
+]);
 const REACT_ACT_EXPORTS = new Set(["act", "unstable_act"]);
 const ACT_ENVIRONMENT = "IS_REACT_ACT_ENVIRONMENT";
 const RENDER_HELPER = /(?:^|\/)test\/render(?:\.tsx)?$/u;

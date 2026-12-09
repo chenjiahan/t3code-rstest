@@ -24,7 +24,8 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as DocumentText from "../../provider/DocumentText.ts";
-import { assert, beforeAll, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
+import { beforeAll, afterAll } from "@rstest/core";
 import {
   CheckpointId,
   EnvironmentId,
@@ -1037,7 +1038,11 @@ const optionValues = (question: OrchestrationV2UserInputQuestion | undefined) =>
   question?.options.map((option) => option.value ?? option.label);
 
 describe("AcpAdapterV2", () => {
-  beforeAll(() => bundleAgents);
+  const scope = Scope.makeUnsafe();
+  // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- Rstest lifecycle hooks require a Promise and the bundle must live for the whole suite.
+  beforeAll(() => Effect.runPromise(Scope.provide(bundleAgents, scope)));
+  // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- Release the suite scope after its final test.
+  afterAll(() => Effect.runPromise(Scope.close(scope, Exit.void)));
 
   it.live("reports per-turn usage unavailable on a continuation turn that never prompts", () =>
     Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { describe, it, assert } from "@effect/vitest";
+import { describe, it, assert } from "effect-rstest";
 import {
   ProviderDriverKind,
   ProviderInstanceId,

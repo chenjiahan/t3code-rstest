@@ -1,5 +1,5 @@
-import { beforeEach, expect, vi } from "vite-plus/test";
-import { it } from "@effect/vitest";
+import { beforeEach, expect, rs } from "@rstest/core";
+import { it } from "effect-rstest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -15,25 +15,25 @@ import * as SpeechModelStore from "./SpeechModelStore.ts";
 import * as SpeechService from "./SpeechService.ts";
 import { SILERO_VAD } from "./silero.ts";
 
-const native = vi.hoisted(() => ({
+const native = rs.hoisted(() => ({
   backend: "Vulkan0",
   supportsStreaming: true,
   supportsLongForm: false,
   supportsTranslation: true,
   supportsVocabulary: false,
   languages: ["en", "fr"] as readonly string[],
-  begin: vi.fn(async (_options?: unknown, _filterSilence?: boolean, _vadPath?: string) => {}),
-  feed: vi.fn(async (_pcm: Float32Array) => ({
+  begin: rs.fn(async (_options?: unknown, _filterSilence?: boolean, _vadPath?: string) => {}),
+  feed: rs.fn(async (_pcm: Float32Array) => ({
     revision: 1,
     text: { committed: "", tentative: "hello" },
   })),
-  finish: vi.fn(async () => "hello"),
-  reset: vi.fn(async () => {}),
-  dispose: vi.fn(),
-  transcribe: vi.fn(async (_pcm: Float32Array, _options?: unknown) => ({ text: "hello" })),
+  finish: rs.fn(async () => "hello"),
+  reset: rs.fn(async () => {}),
+  dispose: rs.fn(),
+  transcribe: rs.fn(async (_pcm: Float32Array, _options?: unknown) => ({ text: "hello" })),
 }));
-const loadNative = vi.hoisted(() =>
-  vi.fn(
+const loadNative = rs.hoisted(() =>
+  rs.fn(
     async (
       _path: string,
       _signal: AbortSignal,
@@ -45,8 +45,8 @@ const loadNative = vi.hoisted(() =>
     },
   ),
 );
-const readyModels = vi.hoisted(() => new Set(["test-model", "fallback-model"]));
-const modelDefinitions = vi.hoisted(() => [
+const readyModels = rs.hoisted(() => new Set(["test-model", "fallback-model"]));
+const modelDefinitions = rs.hoisted(() => [
   {
     id: "test-model",
     name: "test",
@@ -78,18 +78,18 @@ const modelDefinitions = vi.hoisted(() => [
     supportsTranslation: true,
   },
 ]);
-vi.mock("./native.ts", () => ({
+rs.mock("./native.ts", () => ({
   loadNativeSpeechModel: loadNative,
-  listNativeSpeechGpuDevices: vi.fn(async () => [{ id: '["vulkan","gpu-1"]', name: "Test GPU" }]),
+  listNativeSpeechGpuDevices: rs.fn(async () => [{ id: '["vulkan","gpu-1"]', name: "Test GPU" }]),
 }));
-vi.mock("./model.ts", () => ({
+rs.mock("./model.ts", () => ({
   DEFAULT_SPEECH_MODEL_ID: "test-model",
   SPEECH_MODELS: modelDefinitions,
   getSpeechModel: (modelId: string) => modelDefinitions.find((model) => model.id === modelId),
   effectiveSpeechLanguage: (model: { languages: string[] }, intent: string) =>
     intent !== "auto" && model.languages.includes(intent) ? intent : "en",
 }));
-const download = vi.fn<SpeechModelStore.SpeechModelStore["Service"]["download"]>(() =>
+const download = rs.fn<SpeechModelStore.SpeechModelStore["Service"]["download"]>(() =>
   Effect.succeed("test.gguf"),
 );
 const store = Layer.succeed(
@@ -115,7 +115,7 @@ const layer = SpeechService.layer.pipe(
 const pcm = () => new Uint8Array(new Float32Array([0.25]).buffer);
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  rs.clearAllMocks();
   loadNative.mockReset();
   native.finish.mockReset();
   native.backend = "Vulkan0";
@@ -232,7 +232,7 @@ it.effect.each(["cancellation", "timeout"] as const)(
       const started = Promise.withResolvers<AbortSignal>();
       const stalled = Promise.withResolvers<typeof native>();
       const disposed = Promise.withResolvers<void>();
-      const abandoned = { ...native, dispose: vi.fn(() => disposed.resolve()) };
+      const abandoned = { ...native, dispose: rs.fn(() => disposed.resolve()) };
       loadNative.mockImplementationOnce((_path, signal) => {
         started.resolve(signal);
         return stalled.promise;
@@ -644,17 +644,17 @@ it.effect.each([true])(
       const cpu = {
         ...native,
         backend: "CPU",
-        begin: vi.fn(async (_options?: unknown) => {}),
-        feed: vi.fn(async (_pcm: Float32Array) => ({
+        begin: rs.fn(async (_options?: unknown) => {}),
+        feed: rs.fn(async (_pcm: Float32Array) => ({
           revision: 1,
           text: { committed: "", tentative: "" },
         })),
-        finish: vi.fn(async () => "Robert"),
-        dispose: vi.fn(),
+        finish: rs.fn(async () => "Robert"),
+        dispose: rs.fn(),
       };
       const gpu = {
         ...native,
-        finish: vi.fn(async () => {
+        finish: rs.fn(async () => {
           throw new Error("GPU finish failed");
         }),
       };

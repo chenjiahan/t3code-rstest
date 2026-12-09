@@ -2,7 +2,7 @@ import * as NodeV8 from "node:v8";
 import * as NodeVM from "node:vm";
 
 import { SourceControlProviderKind } from "@t3tools/contracts";
-import { assert, it, describe } from "@effect/vitest";
+import { assert, it, describe } from "effect-rstest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";

@@ -1,5 +1,5 @@
 import { msg, part, plural, select } from "gt-i18n";
-import { afterEach, describe, expect, it } from "@effect/vitest";
+import { afterEach, describe, expect, it } from "effect-rstest";
 
 import { applyLanguage, m } from "./messages.ts";
 

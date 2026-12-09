@@ -13,7 +13,7 @@ import {
   frontendProof,
 } from "@t3tools/shared/devProxy";
 import { createServer } from "vite-plus";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "@rstest/core";
 
 import { desktopFrontendPlugin } from "../vite/desktopFrontend";
 

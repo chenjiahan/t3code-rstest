@@ -1,7 +1,8 @@
+import * as actualNodeWorkerThreads from "node:worker_threads" with { rstest: "importActual" };
 import * as NodeSqlite from "node:sqlite";
 import type * as NodeWorkerThreads from "node:worker_threads";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -15,18 +16,18 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
 import * as TestClock from "effect/testing/TestClock";
 import type * as Tracer from "effect/Tracer";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as SqliteClient from "./nodeSqliteClient.ts";
 
-const startedWorkers = vi.hoisted((): Array<NodeWorkerThreads.Worker> => []);
-const workerExits = vi.hoisted(() => new WeakMap<NodeWorkerThreads.Worker, Promise<void>>());
-const silentWorkers = vi.hoisted(() => ({ on: false, readyOnTerminate: false }));
-const failingWorkers = vi.hoisted(() => ({ message: undefined as string | undefined }));
-const checkpointWorkers = vi.hoisted((): Array<NodeWorkerThreads.Worker> => []);
+const startedWorkers = rs.hoisted((): Array<NodeWorkerThreads.Worker> => []);
+const workerExits = rs.hoisted(() => new WeakMap<NodeWorkerThreads.Worker, Promise<void>>());
+const silentWorkers = rs.hoisted(() => ({ on: false, readyOnTerminate: false }));
+const failingWorkers = rs.hoisted(() => ({ message: undefined as string | undefined }));
+const checkpointWorkers = rs.hoisted((): Array<NodeWorkerThreads.Worker> => []);
 
-vi.mock("node:worker_threads", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeWorkerThreads>();
+rs.mock("node:worker_threads", () => {
+  const actual = actualNodeWorkerThreads;
   class RecordedWorker extends actual.Worker {
     constructor(...args: ConstructorParameters<typeof actual.Worker>) {
       super(
@@ -166,7 +167,7 @@ it.effect("coalesces savepoints with queries and preserves nested rollback", () 
     yield* Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const worker = startedWorkers.filter((entry) => !checkpointWorkers.includes(entry)).at(-1)!;
-      using messages = vi.spyOn(worker, "postMessage");
+      using messages = rs.spyOn(worker, "postMessage");
       yield* sql.withTransaction(
         Effect.forEach(Array.from({ length: 53 }), () => sql.withTransaction(Effect.void)),
       );

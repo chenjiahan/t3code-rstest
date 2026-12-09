@@ -1,10 +1,11 @@
+import * as actualRpc from "@t3tools/client-runtime/rpc" with { rstest: "importActual" };
 import {
   AVAILABLE_CONNECTION_STATE,
   EnvironmentRegistry,
   type SupervisorConnectionState,
 } from "@t3tools/client-runtime/connection";
 import { type ClientActivityReportInput, EnvironmentId, WS_METHODS } from "@t3tools/contracts";
-import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
+import { afterEach, beforeEach, describe, expect, it } from "effect-rstest";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -14,14 +15,14 @@ import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
-const reports = vi.hoisted((): Array<ClientActivityReportInput> => []);
+const reports = rs.hoisted((): Array<ClientActivityReportInput> => []);
 
-vi.mock("@t3tools/client-runtime/rpc", async (importOriginal) => {
-  const { void: sent } = await import("effect/Effect");
+rs.mock("@t3tools/client-runtime/rpc", () => {
+  const { void: sent } = require("effect/Effect") as typeof import("effect/Effect");
   return {
-    ...(await importOriginal<typeof import("@t3tools/client-runtime/rpc")>()),
+    ...actualRpc,
     request: (_method: string, input: ClientActivityReportInput) => {
       reports.push(input);
       return sent;
@@ -75,12 +76,12 @@ describe("layer", () => {
     documentTarget = new EventTarget();
     visibilityState = "visible";
     focused = true;
-    vi.stubGlobal("window", {
+    rs.stubGlobal("window", {
       addEventListener: windowTarget.addEventListener.bind(windowTarget),
       removeEventListener: windowTarget.removeEventListener.bind(windowTarget),
       localStorage: { getItem: () => "client", setItem: () => undefined },
     });
-    vi.stubGlobal("document", {
+    rs.stubGlobal("document", {
       addEventListener: documentTarget.addEventListener.bind(documentTarget),
       removeEventListener: documentTarget.removeEventListener.bind(documentTarget),
       get visibilityState() {
@@ -91,7 +92,7 @@ describe("layer", () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    rs.unstubAllGlobals();
   });
 
   // As when an environment's connection is torn down while its report is in flight.

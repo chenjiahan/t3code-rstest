@@ -1,12 +1,12 @@
 import * as NodeModule from "node:module";
 import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
-const harness = vi.hoisted(() => ({ navigation: undefined as unknown }));
+const harness = rs.hoisted(() => ({ navigation: undefined as unknown }));
 
-vi.mock("@react-navigation/native", async () => {
-  const { createRequire } = await import("node:module");
+rs.mock("@react-navigation/native", () => {
+  const { createRequire } = process.getBuiltinModule("node:module");
   const requireNavigation = createRequire(
     createRequire(import.meta.url).resolve("@react-navigation/native/package.json"),
   );

@@ -10,7 +10,7 @@ export default defineConfig({
         cache: { input: [{ auto: true }, "!*.tsbuildinfo"] },
       },
       test: {
-        command: "vp test run",
+        command: "rstest -c ../../rstest.config.ts",
         cache: {
           // Vitest reads and rewrites these caches while running otherwise unchanged tests.
           input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],

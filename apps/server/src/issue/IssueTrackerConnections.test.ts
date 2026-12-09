@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -140,7 +140,8 @@ describe("IssueTrackerConnections", () => {
       ).toMatchObject({ detail: "This account is not saved on the server." });
 
       // An account that cannot be saved takes its new key with it.
-      yield* (yield* SqlClient.SqlClient)`DROP TABLE issue_tracker_accounts`;
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`DROP TABLE issue_tracker_accounts`;
       yield* Effect.flip(connections.connect({ tracker: LINEAR, token: "home", addAccount: true }));
       expect(secrets.size).toBe(1);
     }).pipe(Effect.provide(layer));

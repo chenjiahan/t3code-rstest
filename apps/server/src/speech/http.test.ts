@@ -2,8 +2,8 @@ import { encodeSpeechPcmRequest } from "@t3tools/shared/speech";
 // @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off - real HTTP streaming boundary test.
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it as effectIt } from "@effect/vitest";
-import { expect, vi } from "vite-plus/test";
+import { it as effectIt } from "effect-rstest";
+import { expect, rs } from "@rstest/core";
 import {
   AuthSessionId,
   AuthOrchestrationOperateScope,
@@ -83,12 +83,12 @@ effectIt.effect.each([false, true])(
   "guards speech generation and model discovery with operate scope (%s)",
   (allowed) =>
     Effect.gen(function* () {
-      const start = vi.fn<SpeechSynthesisStreams.SpeechSynthesisStreams["Service"]["start"]>(() =>
+      const start = rs.fn<SpeechSynthesisStreams.SpeechSynthesisStreams["Service"]["start"]>(() =>
         Effect.succeed("stream-token"),
       );
-      const synthesisModels = vi.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG));
+      const synthesisModels = rs.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG));
       const local = {
-        download: vi.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG)),
+        download: rs.fn(() => Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG)),
         wordTiming: Effect.succeed({ state: "downloadable" as const, size: 205 }),
       };
       const { handler, dispose } = HttpRouter.toWebHandler(
@@ -189,7 +189,7 @@ effectIt.effect.each([false, true])(
 
 effectIt.live("rejects oversized chunked audio without invoking transcription", () =>
   Effect.gen(function* () {
-    const transcribe = vi.fn(() => Effect.succeed("unexpected"));
+    const transcribe = rs.fn(() => Effect.succeed("unexpected"));
     const routes = HttpApiBuilder.layer(
       HttpApi.make("environment").add(EnvironmentVoiceHttpApi),
     ).pipe(
@@ -277,8 +277,8 @@ effectIt.effect(
         AuthOrchestrationOperateScope,
         AuthSettingsWriteScope,
       ]);
-      const save = vi.fn();
-      const transcribe = vi.fn();
+      const save = rs.fn();
+      const transcribe = rs.fn();
       const cloud = Layer.mock(CloudSpeech.CloudSpeech)({
         configured: Effect.sync(() => ({ openai: stored, xai: false })),
         models: Effect.succeed([{ id: "acme/transcribe-1", name: "Acme Transcribe" }]),
@@ -301,7 +301,7 @@ effectIt.effect(
           );
         },
       });
-      const linkSynthesis = vi.fn();
+      const linkSynthesis = rs.fn();
       const local = Layer.mock(LocalSpeechSynthesis.LocalSpeechSynthesis)({
         catalog: Effect.succeed({
           ...EMPTY_SPEECH_SYNTHESIS_CATALOG,
@@ -489,7 +489,7 @@ effectIt.effect.each([
   ({ error, reason, ...options }) =>
     Effect.gen(function* () {
       // Only authentication and the native service are replaced; exercise the actual HTTP handlers and codecs.
-      const transcribe = vi.fn(() => Effect.fail(error));
+      const transcribe = rs.fn(() => Effect.fail(error));
       const service = Layer.succeed(SpeechService.SpeechService, {
         status: Effect.succeed({ supported: false as const, reason: "test" }),
         prepareModel: Effect.void,
@@ -530,7 +530,7 @@ effectIt.effect.each([
             ? new Uint8Array([255, 255, 255, 255])
             : encodeSpeechPcmRequest(new Uint8Array(3), DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS),
       });
-      const decode = vi.spyOn(request, "arrayBuffer");
+      const decode = rs.spyOn(request, "arrayBuffer");
       if ("oversized" in options)
         request.headers.set(
           "content-length",

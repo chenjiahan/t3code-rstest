@@ -1,3 +1,4 @@
+import * as actualPullRequests from "~/state/pullRequests" with { rstest: "importActual" };
 import type { AnyRouter } from "@tanstack/react-router";
 import {
   EnvironmentId,
@@ -6,16 +7,16 @@ import {
   type PullRequestReviewGuideResult,
 } from "@t3tools/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it, vi } from "vite-plus/test";
+import { expect, it, rs } from "@rstest/core";
 
 import { guideRunKey, useGuideRunStore } from "./guideRunStore";
 import { startGuideRunNotifications } from "./PullRequestGuideRunCoordinator";
 
-const guides = vi.hoisted(() => ({
+const guides = rs.hoisted(() => ({
   family: null as unknown as (key: string) => unknown,
 }));
-vi.mock(import("~/state/pullRequests"), async (original) => {
-  const actual = await original();
+rs.mock(import("~/state/pullRequests"), () => {
+  const actual = actualPullRequests;
   return {
     ...actual,
     pullRequestEnvironment: {
@@ -44,12 +45,12 @@ const idle = { guide: null, run: null } as unknown as PullRequestReviewGuideResu
 function setup() {
   useGuideRunStore.setState({ watches: {} });
   const registry = AtomRegistry.make();
-  const refresh = vi.spyOn(registry, "refresh");
+  const refresh = rs.spyOn(registry, "refresh");
   const refreshed = () =>
     refresh.mock.calls.flatMap(([atom]) =>
       [1, 2].filter((number) => atom === guideAtom(`${environmentId}:${number}`)).map(String),
     );
-  const stop = startGuideRunNotifications(registry, { navigate: vi.fn() } as unknown as AnyRouter);
+  const stop = startGuideRunNotifications(registry, { navigate: rs.fn() } as unknown as AnyRouter);
   const watch = (number: number, since = 0) =>
     useGuideRunStore.getState().watch({
       environmentId,
@@ -63,21 +64,21 @@ function setup() {
 }
 
 it("polls each watched run once, however often the watches change", () => {
-  using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
-  vi.useFakeTimers();
+  using _timers = { [Symbol.dispose]: () => rs.useRealTimers() };
+  rs.useFakeTimers();
   const { registry, refreshed, stop, watch } = setup();
   registry.set(guideAtom(`${environmentId}:1`), AsyncResult.success(running));
   registry.set(guideAtom(`${environmentId}:2`), AsyncResult.success(running));
   watch(1);
   watch(2);
-  vi.advanceTimersByTime(5_000);
+  rs.advanceTimersByTime(5_000);
   expect(refreshed().toSorted()).toEqual(["1", "2"]);
   stop();
 });
 
 it("does not report the previous run's failure when a Running answer starts a watch", () => {
-  using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
-  vi.useFakeTimers();
+  using _timers = { [Symbol.dispose]: () => rs.useRealTimers() };
+  rs.useFakeTimers();
   const { registry, stop } = setup();
   const atom = guideAtom(`${environmentId}:1`);
   const key = guideRunKey(environmentId, reference(1));

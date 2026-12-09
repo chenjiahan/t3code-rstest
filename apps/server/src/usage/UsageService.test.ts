@@ -1,4 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off - the suite seeds and grows real
+import * as actualSdk from "../../../../packages/provider-muse/src/server/sdk.ts" with {
+  rstest: "importActual",
+};
 // transcript trees on disk, outside the service's Effect FileSystem.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -6,8 +9,8 @@ import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeZlib from "node:zlib";
 
-import { assert, describe, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
+import { assert, describe, it } from "effect-rstest";
+import { rs } from "@rstest/core";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -57,12 +60,12 @@ import * as MuseSdk from "../../../../packages/provider-muse/src/server/sdk.ts";
 import { MuseUsageHome } from "@t3tools/provider-muse/server";
 import { SCAN_CACHE_FILE_NAME } from "./usageScanCache.ts";
 
-vi.mock("node:fs/promises", { spy: true });
-vi.mock("../../../../packages/provider-muse/src/server/sdk.ts", async (importOriginal) => {
-  const original = await importOriginal<typeof MuseSdk>();
+rs.mock("node:fs/promises", { spy: true });
+rs.mock("../../../../packages/provider-muse/src/server/sdk.ts", () => {
+  const original = actualSdk;
   return {
     ...original,
-    createMuseSdkHostEffect: vi.fn(() =>
+    createMuseSdkHostEffect: rs.fn(() =>
       Effect.fail(
         new original.MuseSdkError({
           operation: "start",
@@ -1019,7 +1022,7 @@ describe("UsageService", () => {
             encodeUnknownJsonString(entry("not-a-session")) + "\n",
           );
         });
-        using _create = vi.spyOn(MuseSdk, "createMuseSdkHostEffect").mockImplementation((options) =>
+        using _create = rs.spyOn(MuseSdk, "createMuseSdkHostEffect").mockImplementation((options) =>
           Effect.succeed({
             initializeResult: {
               grantedCapabilities: [],
@@ -1161,7 +1164,7 @@ describe("UsageService", () => {
       yield* Effect.promise(() =>
         NodeFSP.mkdir(NodePath.join(museHome, "sessions"), { recursive: true }),
       );
-      using _create = vi
+      using _create = rs
         .spyOn(MuseSdk, "createMuseSdkHostEffect")
         .mockImplementation(() =>
           Deferred.succeed(museStarted, undefined).pipe(Effect.andThen(Deferred.await(museReady))),
@@ -2078,7 +2081,7 @@ describe("UsageService", () => {
             if (malformed > 0) assert.match(source?.message ?? "", /1 malformed or inconsistent/);
             else assert.notMatch(source?.message ?? "", /malformed|inconsistent/);
           };
-          const open = vi.spyOn(NodeFSP, "open");
+          const open = rs.spyOn(NodeFSP, "open");
           open.mockClear();
           yield* Effect.addFinalizer(() => Effect.sync(() => open.mockRestore()));
           const first = yield* UsageService.make;

@@ -1,30 +1,30 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import * as NetService from "@t3tools/shared/Net";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Command } from "effect/cli";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import { cli } from "../binCli.ts";
 
-const hooks = vi.hoisted(() => ({
+const hooks = rs.hoisted(() => ({
   importsAttempted: [] as string[],
   historyImportStarted: Promise.withResolvers<void>(),
   releaseHistoryImport: Promise.withResolvers<void>(),
-  runClaudeHistoryWorker: vi.fn(async () => {}),
+  runClaudeHistoryWorker: rs.fn(async () => {}),
 }));
 
-vi.mock("../server.ts", () => {
+rs.mock("../server.ts", () => {
   hooks.importsAttempted.push("server");
   throw new Error("server import failed");
 });
-vi.mock("../orchestration-v2/runtimeLayer.ts", () => {
+rs.mock("../orchestration-v2/runtimeLayer.ts", () => {
   hooks.importsAttempted.push("runtimeLayer");
   throw new Error("runtime import failed");
 });
-vi.mock("../claudeHistoryWorker.ts", async () => {
+rs.mock("../claudeHistoryWorker.ts", async () => {
   hooks.importsAttempted.push("claudeHistoryWorker");
   hooks.historyImportStarted.resolve();
   await hooks.releaseHistoryImport.promise;

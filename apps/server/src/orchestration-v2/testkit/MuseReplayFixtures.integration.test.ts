@@ -1,4 +1,4 @@
-import { describe } from "@effect/vitest";
+import { describe } from "@rstest/core";
 
 import {
   materializeMuseReplayWorkspace,

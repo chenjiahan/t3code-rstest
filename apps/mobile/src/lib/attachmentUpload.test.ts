@@ -1,23 +1,23 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { describe, expect, it } from "@effect/vitest";
-import { beforeEach, vi } from "vite-plus/test";
+import { describe, expect, it } from "effect-rstest";
+import { beforeEach, rs } from "@rstest/core";
 
-const mocks = vi.hoisted(() => ({
+const mocks = rs.hoisted(() => ({
   canOperate: true,
   checkHttpOrigin: Symbol("check-http-origin"),
   documentUri: "file:///documents",
-  createAssetUrl: vi.fn(),
+  createAssetUrl: rs.fn(),
   createUploadUrl: Symbol("create-upload-url"),
-  executeAtomQuery: vi.fn(),
+  executeAtomQuery: rs.fn(),
   removeUpload: Symbol("remove-upload"),
   preparedConnection: Symbol("prepared-connection"),
-  runAtomCommand: vi.fn(),
-  readAtom: vi.fn(),
-  upload: vi.fn(),
-  writeFile: vi.fn(),
-  deleteFile: vi.fn(),
-  readBase64: vi.fn(),
+  runAtomCommand: rs.fn(),
+  readAtom: rs.fn(),
+  upload: rs.fn(),
+  writeFile: rs.fn(),
+  deleteFile: rs.fn(),
+  readBase64: rs.fn(),
   // Verification and minting run as Effects; tests steer them with the settled results above.
   settledEffect: (
     Effect: typeof import("effect/Effect"),
@@ -34,8 +34,8 @@ const mocks = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock("@t3tools/client-runtime/state/runtime", async () => {
-  const Effect = await import("effect/Effect");
+rs.mock("@t3tools/client-runtime/state/runtime", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return {
     createEnvironmentRpcCommand: () => Symbol("rpc-command"),
     awaitAtomResult: (...args: ReadonlyArray<unknown>) =>
@@ -45,20 +45,20 @@ vi.mock("@t3tools/client-runtime/state/runtime", async () => {
   };
 });
 
-vi.mock("../state/atom-registry", () => ({
+rs.mock("../state/atom-registry", () => ({
   appAtomRegistry: { get: mocks.readAtom },
 }));
 
-vi.mock("./composerAttachmentPreviewRetention", () => ({
+rs.mock("./composerAttachmentPreviewRetention", () => ({
   retainComposerAttachmentFileForPreview: () => () => {},
 }));
 
-vi.mock("../state/assets", () => ({
+rs.mock("../state/assets", () => ({
   assetEnvironment: { createUrl: mocks.createAssetUrl },
 }));
 
-vi.mock("../state/attachments", async () => {
-  const Effect = await import("effect/Effect");
+rs.mock("../state/attachments", () => {
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   return {
     attachmentEnvironment: {
       createUploadUrl: {
@@ -73,7 +73,7 @@ vi.mock("../state/attachments", async () => {
   };
 });
 
-vi.mock("../state/session", () => ({
+rs.mock("../state/session", () => ({
   readEnvironmentScope: () => mocks.canOperate,
   environmentSession: {
     preparedConnectionValueAtom: () => mocks.preparedConnection,
@@ -81,12 +81,12 @@ vi.mock("../state/session", () => ({
 }));
 
 // Cuts the expo-crypto -> react-native import chain out of the test graph.
-vi.mock("./uuid", () => ({
+rs.mock("./uuid", () => ({
   uuidv4: () => "uuid",
   randomHex: () => "0000",
 }));
 
-vi.mock("expo-file-system", () => ({
+rs.mock("expo-file-system", () => ({
   File: class {
     readonly uri: string;
     exists = true;
@@ -437,7 +437,7 @@ describe("prepareTurnAttachments", () => {
 
   it.effect("uploads image bytes over HTTP while retaining the durable offline image", () =>
     Effect.gen(function* () {
-      const persisted = vi.fn(() => Effect.succeed("persisted" as const));
+      const persisted = rs.fn(() => Effect.succeed("persisted" as const));
       const prepared = yield* prepare({
         environmentId,
         attachments: [image],
@@ -497,7 +497,7 @@ describe("prepareTurnAttachments", () => {
     () =>
       Effect.gen(function* () {
         const started = Promise.withResolvers<void>();
-        const persist = vi.fn(() => Effect.succeed("persisted" as const));
+        const persist = rs.fn(() => Effect.succeed("persisted" as const));
         mocks.upload.mockImplementation(
           (_uri: string, _url: string, options: { signal: AbortSignal }) =>
             new Promise((_, reject) => {

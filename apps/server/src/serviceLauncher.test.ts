@@ -1,4 +1,8 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off - observes the children the launcher spawns with Node built-ins.
+import * as actualPromises from "node:fs/promises" with { rstest: "importActual" };
+// @effect-diagnostics-next-line nodeBuiltinImport:off - observes the children spawned by the launcher.
+import * as actualNodeChildProcess from "node:child_process" with { rstest: "importActual" };
+// @effect-diagnostics-next-line nodeBuiltinImport:off - observes the children spawned by the launcher.
 import type * as NodeChildProcess from "node:child_process";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - the free-space probe is a plain Promise callback.
 import * as NodeFS from "node:fs";
@@ -7,13 +11,13 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, expect, it } from "@effect/vitest";
+import { assert, expect, it } from "effect-rstest";
 import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import {
   renderBootServicePlist,
@@ -42,21 +46,21 @@ import {
   SERVICE_STOP_MARKER_FILE,
 } from "./cloud/serviceProtocol.ts";
 
-const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
-const spawnHook = vi.hoisted(() => ({
+const spawnedChildren = rs.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
+const spawnHook = rs.hoisted(() => ({
   current: undefined as ((child: NodeChildProcess.ChildProcess) => void) | undefined,
 }));
 
-const failRm = vi.hoisted(() => ({ path: undefined as string | undefined }));
+const failRm = rs.hoisted(() => ({ path: undefined as string | undefined }));
 
-const slowRm = vi.hoisted(() => ({
+const slowRm = rs.hoisted(() => ({
   path: undefined as string | undefined,
   started: undefined as (() => void) | undefined,
   wait: undefined as Promise<void> | undefined,
 }));
 
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeFSP>();
+rs.mock("node:fs/promises", () => {
+  const actual = actualPromises;
   const rm: typeof actual.rm = async (path, options) => {
     if (path === slowRm.path) {
       slowRm.started?.();
@@ -69,8 +73,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...actual, rm };
 });
 
-vi.mock("node:child_process", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeChildProcess>();
+rs.mock("node:child_process", () => {
+  const actual = actualNodeChildProcess;
   const spawn = (...args: Parameters<typeof actual.spawn>) => {
     const child = actual.spawn(...args);
     spawnedChildren.push(child);
@@ -123,11 +127,11 @@ const writeFakeRuntime = (
   });
 
 const runLauncher = async (root: string) => {
-  vi.stubEnv("T3CODE_HOME", root);
+  rs.stubEnv("T3CODE_HOME", root);
   try {
     await main();
   } finally {
-    vi.unstubAllEnvs();
+    rs.unstubAllEnvs();
   }
 };
 
@@ -255,10 +259,10 @@ setInterval(() => {}, 1_000);
       const stats = yield* Effect.promise(() => actualStatfs(root));
       yield* Effect.acquireRelease(
         Effect.sync(() => {
-          vi.useFakeTimers({
+          rs.useFakeTimers({
             toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"],
           });
-          const capacity = vi.spyOn(NodeFSP, "statfs").mockImplementation(async (directory) => {
+          const capacity = rs.spyOn(NodeFSP, "statfs").mockImplementation(async (directory) => {
             if (scenario === "stop" && directory === root) {
               probing.resolve();
               await capacityResult.promise;
@@ -273,7 +277,7 @@ setInterval(() => {}, 1_000);
               low = true;
             return { ...stats, bavail: low ? 0 : 1024 ** 4, bsize: 1 };
           });
-          const log = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+          const log = rs.spyOn(process.stderr, "write").mockImplementation((chunk) => {
             if (String(chunk).includes("Waiting for free space")) {
               blocked.resolve();
               if (scenario === "log write fails") {
@@ -297,7 +301,7 @@ setInterval(() => {}, 1_000);
             capacity.mockRestore();
             log.mockRestore();
             spawnHook.current = undefined;
-            vi.useRealTimers();
+            rs.useRealTimers();
           }),
       );
       const beforeSpawns = spawnedChildren.length;
@@ -316,7 +320,7 @@ setInterval(() => {}, 1_000);
         yield* Effect.promise(() => stopping);
         yield* Effect.promise(() => running);
         assert.equal(spawnedChildren.length, beforeSpawns);
-        assert.equal(vi.getTimerCount(), 0);
+        assert.equal(rs.getTimerCount(), 0);
         return;
       }
       yield* Effect.promise(() => Promise.race([blocked.promise, ready.promise, running]));
@@ -339,7 +343,7 @@ setInterval(() => {}, 1_000);
       }
       low = false;
       recovered = true;
-      yield* Effect.promise(() => vi.advanceTimersByTimeAsync(30_000));
+      yield* Effect.promise(() => rs.advanceTimersByTimeAsync(30_000));
       yield* Effect.promise(() => Promise.race([ready.promise, running]));
       // Stopping drains the queue, including the backup drop that follows the "committed" reply.
       yield* Effect.promise(() => launcher.stop("SIGTERM"));
@@ -490,11 +494,11 @@ setInterval(() => {}, 1_000);
             },
           }),
         );
-        vi.stubEnv("PATH", bin);
-        vi.stubEnv("HOME", home);
+        rs.stubEnv("PATH", bin);
+        rs.stubEnv("HOME", home);
         // environment.d changes what services inherit, not where the manager reads units.
-        vi.stubEnv("XDG_CONFIG_HOME", path.join(home, "service-config"));
-        vi.stubEnv("T3_BOOT_SERVICE_UNIT", "t3code.service");
+        rs.stubEnv("XDG_CONFIG_HOME", path.join(home, "service-config"));
+        rs.stubEnv("T3_BOOT_SERVICE_UNIT", "t3code.service");
 
         yield* Effect.promise(() =>
           expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -733,7 +737,7 @@ process.exit(0);
       const owned = Promise.withResolvers<void>();
       yield* Effect.acquireRelease(
         Effect.sync(() =>
-          vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+          rs.spyOn(process.stderr, "write").mockImplementation((chunk) => {
             if (String(chunk).includes("owns this T3 home")) refused.resolve();
             return true;
           }),
@@ -824,7 +828,7 @@ process.exit(0);
         const active = Promise.withResolvers<void>();
         yield* Effect.acquireRelease(
           Effect.sync(() =>
-            vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+            rs.spyOn(process.stderr, "write").mockImplementation((chunk) => {
               if (String(chunk).includes("owns this T3 home")) refused.resolve();
               return true;
             }),
@@ -1035,9 +1039,9 @@ if (context.update?.status === "pending") {
       const observationsPath = path.join(root, "environment-observations.jsonl");
       const envPath = path.join(root, SERVICE_ENV_FILE);
       yield* fs.writeFileString(envPath, "T3CODE_TEST_SERVICE_TOKEN=initial\n");
-      vi.stubEnv("T3CODE_HOME", root);
-      vi.stubEnv("T3CODE_TEST_SERVICE_TOKEN", "inherited");
-      yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
+      rs.stubEnv("T3CODE_HOME", root);
+      rs.stubEnv("T3CODE_TEST_SERVICE_TOKEN", "inherited");
+      yield* Effect.addFinalizer(() => Effect.sync(() => rs.unstubAllEnvs()));
       yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
       yield* fs.writeFileString(databasePath, "before trial");
       const encodedDatabasePath = JSON.stringify(databasePath);

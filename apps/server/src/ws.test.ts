@@ -5,7 +5,7 @@ import { WebSocket } from "@effect/platform-node/NodeWS";
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import {
   AuthAccessReadScope,
   AuthEnvironmentScope,
@@ -107,7 +107,7 @@ import {
   mergeShellSnapshotProjects,
 } from "../../../packages/client-runtime/src/state/shellReducer.ts";
 import * as Statement from "effect/sql/Statement";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as AssetSigner from "./assets/AssetSigner.ts";
 import * as WorkspacePreviewRevisions from "./assets/WorkspacePreviewRevisions.ts";
@@ -1348,7 +1348,7 @@ it.effect("shares each live event item across subscribers and dedupes bodies per
       },
     ] as ReadonlyArray<OrchestrationV2StoredEvent>);
     const stringify = yield* Effect.acquireRelease(
-      Effect.sync(() => vi.spyOn(JSON, "stringify")),
+      Effect.sync(() => rs.spyOn(JSON, "stringify")),
       (spy) => Effect.sync(() => spy.mockRestore()),
     );
     // The EventSink hands every subscriber the same projected objects.

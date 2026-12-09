@@ -30,7 +30,7 @@
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit",
-    "test": "vp test run --config ../../vite.config.ts --dir .",
+    "test": "rstest -c ../../rstest.config.ts",
     "generate": "node scripts/generate.ts",
     "probe": "node test/examples/codex-app-server-probe.ts"
   },
@@ -40,8 +40,9 @@
   "devDependencies": {
     "@effect/openapi-generator": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
+    "@rstest/core": "catalog:",
     "@types/node": "catalog:",
+    "effect-rstest": "catalog:",
     "vite-plus": "catalog:"
   }
 }

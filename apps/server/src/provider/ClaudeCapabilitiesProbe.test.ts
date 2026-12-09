@@ -1,8 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ClaudeSettings, type ServerProvider } from "@t3tools/contracts";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import * as ClaudeSdk from "@anthropic-ai/claude-agent-sdk";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -12,7 +12,7 @@ import {
   probeClaudeWorkspaceSnapshot,
 } from "./ClaudeProvider.ts";
 
-vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
+rs.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
 
 const hostPath = process.env.PATH;
 
@@ -36,7 +36,7 @@ it("drops strict MCP mode, and only that, next to an administrator's managed-mcp
 
 it.effect("keeps the machine's slash commands while a workspace probe fails", () =>
   Effect.gen(function* () {
-    const query = vi.spyOn(ClaudeSdk, "query").mockImplementation(
+    const query = rs.spyOn(ClaudeSdk, "query").mockImplementation(
       () =>
         ({
           initializationResult: () => Promise.reject(new Error("probe timed out")),
@@ -65,7 +65,7 @@ it.effect("keeps the machine's slash commands while a workspace probe fails", ()
 it.effect("keeps slash commands whose argument hint Claude Code sends as an array", () =>
   Effect.gen(function* () {
     // Claude Code 2.1.80 sends a plugin's unquoted `argument-hint: [setup|restore|status]` this way.
-    const query = vi.spyOn(ClaudeSdk, "query").mockImplementation(
+    const query = rs.spyOn(ClaudeSdk, "query").mockImplementation(
       () =>
         ({
           initializationResult: () =>

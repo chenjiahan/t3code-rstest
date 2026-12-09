@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from "vite-plus/test";
+import { assert, describe, expect, it } from "@rstest/core";
 import { type ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import {
   compileResolvedKeybindingsConfig,

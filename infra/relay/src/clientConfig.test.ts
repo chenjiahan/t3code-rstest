@@ -1,13 +1,15 @@
 // @effect-diagnostics anyUnknownInErrorContext:off - ScratchStack.deploy is typed with `any` in its error channel by Alchemy.
 import { inMemoryState } from "alchemy/State";
-import * as Test from "@alchemy.run/test/Vitest";
+import * as Core from "@alchemy.run/test/Core";
+import * as Scope from "effect/Scope";
+import * as Exit from "effect/Exit";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, describe, expect, it } from "effect-rstest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { PublishClientConfig, reconcileEnvFile, tokenDigest } from "./clientConfig.ts";
@@ -21,10 +23,21 @@ describe("reconcileEnvFile", () => {
   });
 });
 
-const { test } = Test.make({
-  providers: Layer.empty,
-  state: inMemoryState(),
-});
+const options = { providers: Layer.empty, state: inMemoryState() };
+const scope = Scope.makeUnsafe("sequential");
+const sidecar = Core.makeSidecarHandle(options);
+afterAll(() => Effect.runPromise(
+  Scope.close(scope, Exit.void).pipe(Effect.ensuring(sidecar?.close ?? Effect.void)),
+));
+function testProvider(name: string, run: (stack: Core.ScratchStack) => Core.TestEffect<void>) {
+  it.live(name, () => {
+    const stack = Core.scratchStack(options, name);
+    const body = Core.withProviders(run(stack), options, stack.name).pipe(
+      Effect.ensuring(stack.destroy().pipe(Effect.ignore)),
+    );
+    return Core.toEffect(body, { ...options, state: stack.state }, scope, sidecar);
+  });
+}
 
 const clientConfig = (token: string) => ({
   url: "https://relay.example.com",
@@ -38,7 +51,7 @@ const clientConfig = (token: string) => ({
 });
 
 describe("PublishClientConfig", () => {
-  test.provider("writes the env file on deploy and skips an unchanged redeploy", (stack) =>
+  testProvider("writes the env file on deploy and skips an unchanged redeploy", (stack) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -70,7 +83,7 @@ describe("PublishClientConfig", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  test.provider("fails when the worker has no url rather than publishing an empty relay", (stack) =>
+  testProvider("fails when the worker has no url rather than publishing an empty relay", (stack) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -92,7 +105,7 @@ describe("PublishClientConfig", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  test.provider("refuses a value with a line break rather than corrupting the file", (stack) =>
+  testProvider("refuses a value with a line break rather than corrupting the file", (stack) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

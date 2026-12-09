@@ -1,4 +1,4 @@
-import { afterEach, assert, describe, expect, it, vi } from "@effect/vitest";
+import { afterEach, assert, describe, expect, it, rs } from "effect-rstest";
 import { VcsProcessExitError } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -7,7 +7,7 @@ import { ChildProcessSpawner } from "effect/process";
 import * as GitLabCli from "./GitLabCli.ts";
 import * as GitLabPullRequestCli from "./GitLabPullRequestCli.ts";
 
-const mockedExecute = vi.fn<GitLabCli.GitLabCli["Service"]["execute"]>();
+const mockedExecute = rs.fn<GitLabCli.GitLabCli["Service"]["execute"]>();
 
 const layer = it.layer(
   GitLabPullRequestCli.layer.pipe(

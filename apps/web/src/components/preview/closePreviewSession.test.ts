@@ -1,3 +1,7 @@
+import * as actualEnv from "~/env" with { rstest: "importActual" };
+import * as actualPrimaryEnvironment from "~/state/primaryEnvironment" with {
+  rstest: "importActual",
+};
 import type {
   EnvironmentId,
   PreviewCloseInput,
@@ -6,7 +10,7 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { Atom, AsyncResult } from "effect/reactivity";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import {
   applyPreviewServerSnapshot,
@@ -22,12 +26,12 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { startAgentOpenedPreviews } from "./agentOpenedPreviews";
 import { closePreviewSession } from "./closePreviewSession";
 
-vi.mock("~/env", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/env")>()),
+rs.mock("~/env", () => ({
+  ...actualEnv,
   isElectron: true,
 }));
-vi.mock("~/state/primaryEnvironment", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/state/primaryEnvironment")>()),
+rs.mock("~/state/primaryEnvironment", () => ({
+  ...actualPrimaryEnvironment,
   primaryEnvironmentIdAtom: Atom.make<EnvironmentId | null>(null),
 }));
 
@@ -66,7 +70,7 @@ describe("closePreviewSession", () => {
   it("suppresses stale server snapshots while the close is in flight", async () => {
     applyPreviewServerSnapshot(threadRef, snapshot);
     let finishClose: (() => void) | undefined;
-    const closePreview = vi.fn(
+    const closePreview = rs.fn(
       (_input: PreviewCloseInput) =>
         new Promise<ReturnType<typeof AsyncResult.success<void>>>((resolve) => {
           finishClose = () => resolve(AsyncResult.success(undefined));

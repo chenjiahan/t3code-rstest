@@ -42,7 +42,7 @@ import {
   TurnItemId,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadDetails } from "../state/threads";
@@ -444,15 +444,15 @@ describe("waitForRevertedMessage", () => {
       ],
     } as unknown as ReturnType<typeof makeThreadProjectionFixture>;
     const state = Atom.make({ data: Option.some(projection) });
-    vi.spyOn(environmentThreadDetails, "stateAtom").mockReturnValue(state as never);
+    rs.spyOn(environmentThreadDetails, "stateAtom").mockReturnValue(state as never);
     return { state, projection };
   }
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { rs.restoreAllMocks(); });
 
   it("restores the rewound message's thread and machine mentions beside the existing draft", async () => {
     const { state, projection } = projectionAtom();
-    vi.spyOn(session, "readPreparedConnection").mockReturnValue({
+    rs.spyOn(session, "readPreparedConnection").mockReturnValue({
       httpBaseUrl: "http://localhost",
     } as never);
     useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
@@ -544,7 +544,7 @@ describe("waitForRevertedMessage", () => {
   ] as const)(
     "waits for the retained rollback suffix when the edited message and run are paged out (%s provider, %s, ordinal %d)",
     async (providerIdentity, projectionSource, turnCount) => {
-      vi.useFakeTimers();
+      rs.useFakeTimers();
       const { state, projection } = projectionAtom();
       const latestRunId = RunId.make("latest-run-9");
       const latestRun = {
@@ -593,7 +593,7 @@ describe("waitForRevertedMessage", () => {
       );
 
       try {
-        await vi.advanceTimersByTimeAsync(0);
+        await rs.advanceTimersByTimeAsync(0);
         expect(outcome).toBe("pending");
 
         appAtomRegistry.set(state, {
@@ -615,12 +615,12 @@ describe("waitForRevertedMessage", () => {
             ),
           }),
         });
-        await vi.advanceTimersByTimeAsync(0);
+        await rs.advanceTimersByTimeAsync(0);
         expect(outcome).toBe("reverted");
         await waiting;
       } finally {
-        vi.clearAllTimers();
-        vi.useRealTimers();
+        rs.clearAllTimers();
+        rs.useRealTimers();
       }
     },
   );

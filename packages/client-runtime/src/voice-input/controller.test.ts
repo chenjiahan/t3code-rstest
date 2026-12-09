@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 
 import {
   resetVoiceInputGlobalsForTests,
@@ -23,9 +23,9 @@ function deferred<T>() {
 
 class TestRecorder implements VoiceRecorder {
   uri: string | null = "file:///voice.m4a";
-  readonly prepareToRecordAsync = vi.fn(async () => undefined);
-  readonly record = vi.fn();
-  readonly stop = vi.fn(async () => undefined);
+  readonly prepareToRecordAsync = rs.fn(async () => undefined);
+  readonly record = rs.fn();
+  readonly stop = rs.fn(async () => undefined);
 }
 
 function preparedTranscription(
@@ -66,7 +66,7 @@ function createHarness(
     deleteRecording: (uri) => deleted.push(uri),
     readDraft: () => currentDraft,
     commitDraft: (text, selection) => commits.push({ text, selection }),
-    onStateChange: vi.fn(),
+    onStateChange: rs.fn(),
     ...overrides,
   };
   return {
@@ -84,7 +84,7 @@ describe("environment voice input", () => {
   beforeEach(() => resetVoiceInputGlobalsForTests());
 
   it("retries failed batch audio without recording again, then deletes it", async () => {
-    const transcribe = vi
+    const transcribe = rs
       .fn<PreparedVoiceTranscription["transcribe"]>()
       .mockRejectedValueOnce(new Error("inference failed"))
       .mockResolvedValueOnce("recovered text");
@@ -170,7 +170,7 @@ describe("environment voice input", () => {
   });
 
   it("falls back to the raw transcript and reports a cleanup failure", async () => {
-    const onPostProcessingError = vi.fn();
+    const onPostProcessingError = rs.fn();
     const harness = createHarness({
       postProcess: async () => {
         throw new Error("provider failed");
@@ -249,7 +249,7 @@ describe("VoiceInputController", () => {
       code: "unavailable",
       message: "This device requires iOS 26 or later.",
     });
-    const configureRecording = vi.fn(async () => undefined);
+    const configureRecording = rs.fn(async () => undefined);
     const unavailable = createHarness({
       configureRecording,
       getTranscriber: () => ({
@@ -308,7 +308,7 @@ describe("VoiceInputController", () => {
       const transcriptionEntered = deferred<AbortSignal>();
       const audioRelease = deferred<void>();
       const audioReleaseEntered = deferred<void>();
-      const releaseRecording = vi
+      const releaseRecording = rs
         .fn<() => Promise<void>>()
         .mockRejectedValueOnce(new Error("busy"))
         .mockImplementationOnce(() => {
@@ -335,7 +335,7 @@ describe("VoiceInputController", () => {
       harness.controller[action]();
       expect(signal.aborted).toBe(true);
 
-      const prepare = vi.fn(async () => preparedTranscription());
+      const prepare = rs.fn(async () => preparedTranscription());
       const next = createHarness({ getTranscriber: () => ({ prepare }) });
       const nextStart = next.controller.start();
       expect(next.controller.currentState).toEqual({
@@ -366,8 +366,8 @@ describe("VoiceInputController", () => {
 
   it("starts streaming transcription during recording and commits only after stopping", async () => {
     const transcript = deferred<string>();
-    const start = vi.fn(() => transcript.promise);
-    const transcribe = vi.fn(async () => "replayed audio");
+    const start = rs.fn(() => transcript.promise);
+    const transcribe = rs.fn(async () => "replayed audio");
     const harness = createHarness({
       getTranscriber: () => ({
         prepare: async () => ({ locale: "en-US", start, transcribe }),
@@ -442,7 +442,7 @@ describe("VoiceInputController", () => {
   });
 
   it("discards recorder errors and audio interruptions without transcribing", async () => {
-    const transcribe = vi.fn(async () => "ignored");
+    const transcribe = rs.fn(async () => "ignored");
     const preparationEntered = deferred<AbortSignal>();
     const harness = createHarness({
       getTranscriber: () => ({

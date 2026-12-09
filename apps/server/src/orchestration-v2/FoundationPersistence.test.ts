@@ -1,6 +1,7 @@
+import * as actualNodeWorkerThreads from "node:worker_threads" with { rstest: "importActual" };
 import type * as NodeWorkerThreads from "node:worker_threads";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import {
   CheckpointId,
   CheckpointRef,
@@ -51,7 +52,7 @@ import * as Tracer from "effect/Tracer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Statement from "effect/sql/Statement";
 
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import * as ServerSettings from "../serverSettings.ts";
 import { LIVE_STREAM_MAX_ITEMS, LiveStreamBufferError } from "./LiveStreamBudget.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -70,12 +71,12 @@ import * as ProjectStore from "./ProjectStore.ts";
 import * as ProviderRuntimeRecovery from "./ProviderRuntimeRecoveryService.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 
-const workerStatements = vi.hoisted(
+const workerStatements = rs.hoisted(
   (): Array<{ readonly readOnly: boolean; readonly sql: string }> => [],
 );
 
-vi.mock("node:worker_threads", async (importOriginal) => {
-  const actual = await importOriginal<typeof NodeWorkerThreads>();
+rs.mock("node:worker_threads", () => {
+  const actual = actualNodeWorkerThreads;
   class RecordedWorker extends actual.Worker {
     readonly #readOnly: boolean;
     constructor(...args: ConstructorParameters<typeof actual.Worker>) {
@@ -789,7 +790,7 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
       assert.equal(replay[0]!.event.type, "turn-item.updated");
       assert.isBelow(Buffer.byteLength(yield* encodeJson(replay)), 4_000);
       const stringify = yield* Effect.acquireRelease(
-        Effect.sync(() => vi.spyOn(JSON, "stringify")),
+        Effect.sync(() => rs.spyOn(JSON, "stringify")),
         (spy) => Effect.sync(() => spy.mockRestore()),
       );
       const [completed] = yield* sink.write({

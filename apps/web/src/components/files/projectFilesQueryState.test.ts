@@ -1,11 +1,11 @@
 import type { ProjectReadFileResult } from "@t3tools/contracts";
 import { EnvironmentId } from "@t3tools/contracts";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 
-const registryTasks = vi.hoisted(() => new Set<() => void>());
+const registryTasks = rs.hoisted(() => new Set<() => void>());
 
-vi.mock("~/rpc/atomRegistry", async () => {
-  const { AtomRegistry } = await import("effect/reactivity");
+rs.mock("~/rpc/atomRegistry", () => {
+  const { AtomRegistry } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     appAtomRegistry: AtomRegistry.make({
       scheduleTask: (task) => {
@@ -39,12 +39,12 @@ describe("project files queries", () => {
   afterEach(() => {
     clearProjectFileQueryData(environmentId, "/repo", "convex.json");
     drainRegistryTasks();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
+    rs.useRealTimers();
+    rs.unstubAllGlobals();
   });
 
   it("keeps the latest optimistic draft when an older write finishes", () => {
-    vi.stubGlobal("window", {});
+    rs.stubGlobal("window", {});
     const initial = {
       relativePath: "convex.json",
       contents: '{"nodeVersion":"20"}',

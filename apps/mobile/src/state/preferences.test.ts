@@ -1,26 +1,26 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Atom, AtomRegistry } from "effect/reactivity";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import { ProviderInstanceId } from "@t3tools/contracts";
 import { RegistryContext } from "@effect/atom-react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
-vi.mock("expo-secure-store", () => ({
-  getItemAsync: vi.fn(),
-  setItemAsync: vi.fn(),
+rs.mock("expo-secure-store", () => ({
+  getItemAsync: rs.fn(),
+  setItemAsync: rs.fn(),
 }));
 
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   Platform: { OS: "ios" },
 }));
 
-vi.mock("../lib/runtime", async () => {
-  const Layer = await import("effect/Layer");
+rs.mock("../lib/runtime", () => {
+  const Layer = require("effect/Layer") as typeof import("effect/Layer");
   return {
-    runtime: { runPromise: vi.fn() },
+    runtime: { runPromise: rs.fn() },
     layer: Layer.empty,
   };
 });

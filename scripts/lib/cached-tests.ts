@@ -138,22 +138,36 @@ export function cachedTestTasks(
       "test" in manifest.scripts &&
       typeof manifest.scripts.test === "string"
         ? manifest.scripts.test
-        : "vp test run";
-    if (!command.startsWith("vp test run")) {
+        : NodeFS.existsSync(NodePath.join(root, "rstest.config.ts"))
+          ? "rstest -c " + NodePath.relative(directory, NodePath.join(root, "rstest.config.ts"))
+          : "vp test run";
+    if (!command.startsWith("vp test run") && !command.startsWith("rstest ")) {
       throw new Error(`Unsupported test command in ${directory}`);
     }
     const cacheable = entries.filter((file) => !uncached.includes(file));
     const groups: Array<Array<string>> = [];
-    for (let index = 0; index < cacheable.length; index += request.groupSize) {
-      groups.push(cacheable.slice(index, index + request.groupSize));
+    const isChromium = (file: string) =>
+      file.startsWith("apps/web/src/") && /\.browser\.test\.tsx?$/.test(file);
+    for (const files of [
+      cacheable.filter((file) => !isChromium(file)),
+      cacheable.filter(isChromium),
+    ]) {
+      for (let index = 0; index < files.length; index += request.groupSize) {
+        groups.push(files.slice(index, index + request.groupSize));
+      }
     }
     groups.push(...entries.filter((file) => uncached.includes(file)).map((file) => [file]));
     for (const group of groups) {
+      const runner = isChromium(group[0]!)
+        ? "vp test run --project browser"
+        : group[0]!.startsWith(".github/scripts/")
+          ? "node --test"
+          : command;
       const key = NodeCrypto.createHash("sha256").update(group.join("\0")).digest("hex");
       const cached = !uncached.includes(group[0]!);
       tasks[`test-cache:${key}`] = {
         dependsOn: [runTask],
-        command: `${cached ? `${includeMarker}=1 ` : ""}${command} ${group.map((file) => `'${NodePath.relative(directory, NodePath.join(root, file)).replaceAll("'", "'\"'\"'")}'`).join(" ")}`,
+        command: `${cached ? `${includeMarker}=1 ` : ""}${runner} ${group.map((file) => `'${NodePath.relative(directory, NodePath.join(root, file)).replaceAll("'", "'\"'\"'")}'`).join(" ")}`,
         ...(directory === root ? {} : { cwd: NodePath.relative(root, directory) }),
         cache: cached
           ? {

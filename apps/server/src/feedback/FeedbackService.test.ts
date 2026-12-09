@@ -1,6 +1,6 @@
 import * as NodeOS from "node:os";
 
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import {
   type AgentFeedbackMode,
   DEFAULT_SERVER_SETTINGS,

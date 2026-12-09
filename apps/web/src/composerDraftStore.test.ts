@@ -54,7 +54,7 @@ function toSelections(
   }
   return result;
 }
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, rs } from "@rstest/core";
 import { createMemoryStorage } from "./lib/storage";
 
 import {
@@ -197,12 +197,12 @@ describe("composerDraftStore addImages", () => {
   const threadId = ThreadId.make("thread-dedupe");
   const threadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, threadId);
   let originalRevokeObjectUrl: typeof URL.revokeObjectURL;
-  let revokeSpy: ReturnType<typeof vi.fn<(url: string) => void>>;
+  let revokeSpy: ReturnType<typeof rs.fn<(url: string) => void>>;
 
   beforeEach(() => {
     resetComposerDraftStore();
     originalRevokeObjectUrl = URL.revokeObjectURL;
-    revokeSpy = vi.fn();
+    revokeSpy = rs.fn();
     URL.revokeObjectURL = revokeSpy;
   });
 
@@ -564,32 +564,32 @@ describe("composerDraftStore context persistence", () => {
   // regression: #35010 typing a draft in one tab erased drafts another tab saved after it loaded
   it("keeps a draft another tab saved after this tab loaded", async () => {
     const sharedStorage = createMemoryStorage();
-    vi.stubGlobal("localStorage", sharedStorage);
-    vi.stubGlobal("window", new EventTarget());
-    vi.useFakeTimers();
-    vi.resetModules();
+    rs.stubGlobal("localStorage", sharedStorage);
+    rs.stubGlobal("window", new EventTarget());
+    rs.useFakeTimers();
+    rs.resetModules();
     try {
       const thisTab = await import("./composerDraftStore");
-      vi.resetModules();
+      rs.resetModules();
       const otherTab = await import("./composerDraftStore");
       const betaRef = scopeThreadRef(TEST_ENVIRONMENT_ID, ThreadId.make("beta-new-thread"));
       const alphaRef = scopeThreadRef(TEST_ENVIRONMENT_ID, ThreadId.make("alpha-new-thread"));
 
       otherTab.useComposerDraftStore.getState().setPrompt(betaRef, "beta draft");
-      await vi.advanceTimersByTimeAsync(300);
+      await rs.advanceTimersByTimeAsync(300);
       window.dispatchEvent(
         Object.assign(new Event("storage"), { key: COMPOSER_DRAFT_STORAGE_KEY }),
       );
       thisTab.useComposerDraftStore.getState().setPrompt(alphaRef, "alpha draft");
-      await vi.advanceTimersByTimeAsync(300);
+      await rs.advanceTimersByTimeAsync(300);
 
       const saved = JSON.parse(sharedStorage.getItem(COMPOSER_DRAFT_STORAGE_KEY) as string);
       expect(saved.state.draftsByThreadKey[scopedThreadKey(betaRef)]?.prompt).toBe("beta draft");
       expect(saved.state.draftsByThreadKey[scopedThreadKey(alphaRef)]?.prompt).toBe("alpha draft");
     } finally {
-      vi.useRealTimers();
-      vi.unstubAllGlobals();
-      vi.resetModules();
+      rs.useRealTimers();
+      rs.unstubAllGlobals();
+      rs.resetModules();
     }
   });
 });
@@ -705,7 +705,7 @@ describe("composerDraftStore project draft thread mapping", () => {
     const localQueuedEditDraftId = queuedRunEditDraftId(localThreadRef, "run:local");
     const remoteQueuedEditDraftId = queuedRunEditDraftId(remoteThreadRef, "run:remote");
     const originalRevokeObjectUrl = URL.revokeObjectURL;
-    const revokeSpy = vi.fn<(url: string) => void>();
+    const revokeSpy = rs.fn<(url: string) => void>();
     URL.revokeObjectURL = revokeSpy;
 
     try {
@@ -1566,7 +1566,7 @@ describe("composerDraftStore model seed migration", () => {
   });
 
   it("strips seeded models only from empty draft sessions when upgrading storage", async () => {
-    vi.useFakeTimers();
+    rs.useFakeTimers();
     try {
       const staleSelection = modelSelection(CODEX_DRIVER, "gpt-5.4");
       const stickySelection = modelSelection(CODEX_DRIVER, "gpt-5.6-terra", {
@@ -1617,7 +1617,7 @@ describe("composerDraftStore model seed migration", () => {
           stickyActiveProvider: CODEX_INSTANCE,
         },
       } as never);
-      await vi.advanceTimersByTimeAsync(300);
+      await rs.advanceTimersByTimeAsync(300);
 
       await useComposerDraftStore.persist.rehydrate();
 
@@ -1650,7 +1650,7 @@ describe("composerDraftStore model seed migration", () => {
         stickyActiveProvider: CODEX_INSTANCE,
       });
     } finally {
-      vi.useRealTimers();
+      rs.useRealTimers();
     }
   });
 });
@@ -1658,26 +1658,26 @@ describe("composerDraftStore model seed migration", () => {
 function createMockStorage() {
   const store = new Map<string, string>();
   return {
-    getItem: vi.fn((name: string) => store.get(name) ?? null),
-    setItem: vi.fn((name: string, value: string) => {
+    getItem: rs.fn((name: string) => store.get(name) ?? null),
+    setItem: rs.fn((name: string, value: string) => {
       store.set(name, value);
     }),
-    removeItem: vi.fn((name: string) => {
+    removeItem: rs.fn((name: string) => {
       store.delete(name);
     }),
   };
 }
 
 describe("createDeferredStorage", () => {
-  const serialize = vi.fn((value: string) => `s:${value}`);
+  const serialize = rs.fn((value: string) => `s:${value}`);
 
   beforeEach(() => {
-    vi.useFakeTimers();
+    rs.useFakeTimers();
     serialize.mockClear();
   });
 
   afterEach(() => {
-    vi.useRealTimers();
+    rs.useRealTimers();
   });
 
   it("flush serializes and writes the pending value immediately", () => {
@@ -1690,7 +1690,7 @@ describe("createDeferredStorage", () => {
     storage.flush();
     expect(base.setItem).toHaveBeenCalledWith("key", "s:v1");
 
-    vi.advanceTimersByTime(300);
+    rs.advanceTimersByTime(300);
     expect(serialize).toHaveBeenCalledTimes(1);
     expect(base.setItem).toHaveBeenCalledTimes(1);
   });

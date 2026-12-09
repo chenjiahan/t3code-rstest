@@ -1,18 +1,18 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeStream from "@effect/platform-node/NodeStream";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as ServerConfig from "../config.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 
-vi.mock("@effect/platform-node/NodeStream", () => ({ fromReadable: vi.fn() }));
-vi.mock("node:net", () => ({
+rs.mock("@effect/platform-node/NodeStream", () => ({ fromReadable: rs.fn() }));
+rs.mock("node:net", () => ({
   Socket: class {
     destroy() {}
   },
@@ -21,7 +21,7 @@ vi.mock("node:net", () => ({
 it.effect("protects unknown desktop visibility until an explicit hidden report arrives", () =>
   Effect.gen(function* () {
     const input = yield* Queue.unbounded<Uint8Array>();
-    vi.mocked(NodeStream.fromReadable).mockReturnValue(Stream.fromQueue(input));
+    rs.mocked(NodeStream.fromReadable).mockReturnValue(Stream.fromQueue(input));
     const config = yield* ServerConfig.ServerConfig;
     yield* Effect.gen(function* () {
       const channel = yield* DesktopBrowserChannel.DesktopBrowserChannel;

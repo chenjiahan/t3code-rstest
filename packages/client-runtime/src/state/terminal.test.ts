@@ -1,4 +1,4 @@
-import { it as effectIt } from "@effect/vitest";
+import { it as effectIt } from "effect-rstest";
 import {
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
   EnvironmentId,
@@ -23,7 +23,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it } from "vite-plus/test";
+import { expect, it } from "@rstest/core";
 
 import {
   AVAILABLE_CONNECTION_STATE,

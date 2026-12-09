@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off - node:crypto stands in for CryptoKit.
 /// <reference types="node" />
 
-import { assert, it } from "@effect/vitest";
+import { assert, it } from "effect-rstest";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";

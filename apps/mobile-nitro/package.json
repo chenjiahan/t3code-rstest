@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "rstest -c ../../rstest.config.ts",
     "start": "node scripts/preview-stream.ts && nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
@@ -45,8 +46,9 @@
     "react": "catalog:"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:",
+    "@rstest/core": "catalog:",
     "@types/react": "catalog:",
+    "effect-rstest": "catalog:",
     "vite-plus": "catalog:"
   }
 }

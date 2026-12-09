@@ -1,6 +1,6 @@
 import { createCommandPermissions } from "./commandPermissions.ts";
 import { RpcPermissionGuard } from "../rpc/client.ts";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import {
   EnvironmentId,
   AuthSourceControlWriteScope,
@@ -14,7 +14,7 @@ import {
   type PullRequestListEntry,
   type PullRequestRefreshSignal,
 } from "@t3tools/contracts";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import * as Schema from "effect/Schema";
 import * as Deferred from "effect/Deferred";
 import * as Exit from "effect/Exit";
@@ -1200,7 +1200,7 @@ it.effect("shares close, reopen, and merge with an untouched client's mounted PR
   }),
 );
 
-vi.mock("./session.ts", () => ({
+rs.mock("./session.ts", () => ({
   createEnvironmentSessionAtoms: () => ({
     sessionStateAtom: grantedSessions,
     initialConfigValueAtom: initialConfigs,

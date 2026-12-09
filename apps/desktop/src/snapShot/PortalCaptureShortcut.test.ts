@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Event-driven fake of the portal transport.
 import * as NodeEvents from "node:events";
 import { DBusError, Message, MessageType, Variant, type MessageBus } from "dbus-next";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, expect, it, rs } from "@rstest/core";
 import { PortalCaptureShortcut, portalShortcutTrigger } from "./PortalCaptureShortcut.ts";
 
 const chord = {
@@ -20,7 +20,7 @@ type Shortcut = [string, { description?: Variant<string>; trigger_description?: 
 class FakeBus extends NodeEvents.EventEmitter {
   calls: Message[] = [];
   sends: Message[] = [];
-  disconnect = vi.fn();
+  disconnect = rs.fn();
   registryError: Error | undefined;
   version = 2;
   autoBind = true;
@@ -112,8 +112,8 @@ class FakeBus extends NodeEvents.EventEmitter {
 }
 
 function start(bus = new FakeBus(), shortcut = chord, managedByHyprland = false) {
-  const capture = vi.fn();
-  const changed = vi.fn();
+  const capture = rs.fn();
+  const changed = rs.fn();
   const client = new PortalCaptureShortcut(
     "com.t3tools.T3Code",
     shortcut,
@@ -128,8 +128,8 @@ function start(bus = new FakeBus(), shortcut = chord, managedByHyprland = false)
 
 afterEach(() => {
   for (const client of clients.splice(0)) client.close();
-  vi.useRealTimers();
-  vi.unstubAllEnvs();
+  rs.useRealTimers();
+  rs.unstubAllEnvs();
 });
 
 it("accepts Hyprland's action-only binding without claiming the keys are reserved", async () => {
@@ -287,7 +287,7 @@ it("binds a new session when the portal restarts", async () => {
   ownerChanged(":1.2", "");
   bus.owner = ":1.3";
   ownerChanged("", ":1.3");
-  await vi.waitFor(() => expect(client.state.shortcutActionRegistered).toBe(true));
+  await rs.waitFor(() => expect(client.state.shortcutActionRegistered).toBe(true));
   expect(bus.calls.filter((call) => call.member === "CreateSession")).toHaveLength(2);
   bus.activate();
   expect(capture).toHaveBeenCalledOnce();

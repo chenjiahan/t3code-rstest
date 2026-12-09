@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, rs } from "@rstest/core";
 import {
   applyTerminalAttachStreamEvent,
   DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
@@ -17,12 +17,6 @@ import { GHOSTTY_CELL_WIDE, GhosttyTerminalCore } from "./core";
 import { loadGhosttyRuntime } from "./runtime";
 import { terminalNavigationShortcutData } from "../../keybindings";
 
-vi.mock("./vendor/ghostty-vt.wasm?url", async () => ({
-  default: (await import("./vendor/ghostty-vt.wasm?inline")).default,
-}));
-vi.mock("./vendor/ghostty-write-pty.wasm?url&no-inline", async () => ({
-  default: (await import("./vendor/ghostty-write-pty.wasm?inline")).default,
-}));
 
 describe("GhosttyTerminalCore snapshots", () => {
   const cores = new Set<GhosttyTerminalCore>();
@@ -75,7 +69,7 @@ describe("GhosttyTerminalCore snapshots", () => {
   afterEach(() => {
     for (const core of cores) core.dispose();
     cores.clear();
-    vi.restoreAllMocks();
+    rs.restoreAllMocks();
   });
 
   it.each([{ key: "ArrowLeft", expected: "\x1b[1;5D" }])(
@@ -167,7 +161,7 @@ describe("GhosttyTerminalCore snapshots", () => {
   );
 
   it.each(["", "\x1b[>1u"])("encodes macOS Option text with keyboard mode %j", async (mode) => {
-    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    using _platform = rs.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const core = await createCore();
     core.write(mode);
     const option = {
@@ -310,7 +304,7 @@ describe("GhosttyTerminalCore snapshots", () => {
     const first = readTerminalOutputUpdate(state.output, INITIAL_TERMINAL_OUTPUT_CURSOR);
     writeTerminalOutputUpdate(core, first);
     let cursor = first.cursor;
-    const reset = vi.spyOn(core, "resetAndWrite");
+    const reset = rs.spyOn(core, "resetAndWrite");
     const inputs = [
       `${"a".repeat(16_383)}🙂`,
       "\x1b[3",
@@ -361,7 +355,7 @@ describe("GhosttyTerminalCore snapshots", () => {
     let state = createSession("\x1b[31mold");
     const initial = readTerminalOutputUpdate(state.output, INITIAL_TERMINAL_OUTPUT_CURSOR);
     writeTerminalOutputUpdate(core, initial);
-    const reset = vi.spyOn(core, "resetAndWrite");
+    const reset = rs.spyOn(core, "resetAndWrite");
     const data = "line\r\n".repeat(8192);
     for (let index = 0; index < 16; index += 1) state = append(state, data);
 
@@ -393,7 +387,7 @@ describe("GhosttyTerminalCore snapshots", () => {
     writeTerminalOutputUpdate(core, first);
     const reference = await createCore();
     reference.resetAndWrite(terminalOutputText(state.output));
-    const reset = vi.spyOn(core, "resetAndWrite");
+    const reset = rs.spyOn(core, "resetAndWrite");
 
     state = append(state, "\r\nafter");
     const next = readTerminalOutputUpdate(state.output, first.cursor);

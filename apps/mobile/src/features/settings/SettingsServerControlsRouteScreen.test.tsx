@@ -3,21 +3,21 @@ import { AsyncResult } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
 
-const { Children, mocks } = vi.hoisted(() => ({
+const { Children, mocks } = rs.hoisted(() => ({
   Children: ({ children }: { children?: ReactNode }) => children,
   mocks: {
     branchNaming: { onChange: (_patch: ServerSettingsPatch) => {} },
-    updateSettings: vi.fn(),
-    alert: vi.fn(),
+    updateSettings: rs.fn(),
+    alert: rs.fn(),
     targets: [] as ReturnType<typeof environment>[],
     readOnly: new Set<string>(),
     projectSelected: false,
   },
 }));
 
-vi.mock("react-native", () => ({
+rs.mock("react-native", () => ({
   View: Children,
   Alert: { alert: mocks.alert },
   Pressable: ({
@@ -36,22 +36,22 @@ vi.mock("react-native", () => ({
     </button>
   ),
 }));
-vi.mock("@effect/atom-react", () => ({
+rs.mock("@effect/atom-react", () => ({
   useAtomValue: () => AsyncResult.success({}),
   useAtomSet: () => () => {},
 }));
-vi.mock("../../state/preferences", () => ({
+rs.mock("../../state/preferences", () => ({
   mobilePreferencesAtom: {},
   saveMobilePreferences: {},
 }));
-vi.mock("./components/AutoSettleDaysField", () => ({ AutoSettleDaysField: () => null }));
-vi.mock("./components/IssueTrackerSection", () => ({ IssueTrackerSection: () => null }));
-vi.mock("./components/SourceControlProvidersSection", () => ({
+rs.mock("./components/AutoSettleDaysField", () => ({ AutoSettleDaysField: () => null }));
+rs.mock("./components/IssueTrackerSection", () => ({ IssueTrackerSection: () => null }));
+rs.mock("./components/SourceControlProvidersSection", () => ({
   SourceControlProvidersSection: () => null,
 }));
-vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
-vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({}) }));
-vi.mock("../../state/session", () => ({
+rs.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+rs.mock("@react-navigation/native", () => ({ useNavigation: () => ({}) }));
+rs.mock("../../state/session", () => ({
   readEnvironmentScope: () => true,
   useEnvironmentsWithScope: () =>
     new Set(
@@ -60,18 +60,18 @@ vi.mock("../../state/session", () => ({
         .filter((environmentId) => !mocks.readOnly.has(environmentId)),
     ),
 }));
-vi.mock("../../state/server", () => ({ serverEnvironment: { updateSettings: {} } }));
-vi.mock("../../state/environments", () => ({ useEnvironments: () => ({ environments: [] }) }));
-vi.mock("../../state/use-atom-command", () => ({
+rs.mock("../../state/server", () => ({ serverEnvironment: { updateSettings: {} } }));
+rs.mock("../../state/environments", () => ({ useEnvironments: () => ({ environments: [] }) }));
+rs.mock("../../state/use-atom-command", () => ({
   useAtomCommand: () => mocks.updateSettings,
 }));
-vi.mock("../threads/thread-settings-options", () => ({
+rs.mock("../threads/thread-settings-options", () => ({
   RUNTIME_MODE_CHOICES: [],
   withManagedRuntimeModeLimits: (choices: readonly unknown[]) => choices,
 }));
-vi.mock("../../components/ui/ScreenScrollView", () => ({ ScreenScrollView: Children }));
-vi.mock("../../components/ui/AppText", () => ({ AppText: Children }));
-vi.mock("../../components/ui/Button", () => ({
+rs.mock("../../components/ui/ScreenScrollView", () => ({ ScreenScrollView: Children }));
+rs.mock("../../components/ui/AppText", () => ({ AppText: Children }));
+rs.mock("../../components/ui/Button", () => ({
   Button: ({
     label,
     disabled,
@@ -86,18 +86,18 @@ vi.mock("../../components/ui/Button", () => ({
     </button>
   ),
 }));
-vi.mock("./components/SettingsScreen", () => ({ SettingsScreen: Children }));
-vi.mock("./components/SettingsEnvironmentFilterHeader", () => ({
+rs.mock("./components/SettingsScreen", () => ({ SettingsScreen: Children }));
+rs.mock("./components/SettingsEnvironmentFilterHeader", () => ({
   useSettingsEnvironmentMenu: () => ({
     title: "Filter",
     icon: "line.3.horizontal.decrease.circle",
     items: [],
   }),
 }));
-vi.mock("./components/DatabaseStorageNotice", () => ({ DatabaseStorageNotice: () => null }));
-vi.mock("./components/SettingsSection", () => ({ SettingsSection: Children }));
-vi.mock("../../components/ui/ListChoiceRow", () => ({ ListChoiceRow: () => null }));
-vi.mock("./components/SettingsSwitchRow", () => ({
+rs.mock("./components/DatabaseStorageNotice", () => ({ DatabaseStorageNotice: () => null }));
+rs.mock("./components/SettingsSection", () => ({ SettingsSection: Children }));
+rs.mock("../../components/ui/ListChoiceRow", () => ({ ListChoiceRow: () => null }));
+rs.mock("./components/SettingsSwitchRow", () => ({
   SettingsSwitchRow: ({
     label,
     value,
@@ -119,14 +119,14 @@ vi.mock("./components/SettingsSwitchRow", () => ({
     </button>
   ),
 }));
-vi.mock("./components/SettingsRow", () => ({ SettingsRow: () => null }));
-vi.mock("./components/BranchNamingSettings", () => ({
+rs.mock("./components/SettingsRow", () => ({ SettingsRow: () => null }));
+rs.mock("./components/BranchNamingSettings", () => ({
   BranchNamingSettings: (props: { onChange: (patch: ServerSettingsPatch) => void }) => {
     mocks.branchNaming.onChange = props.onChange;
     return null;
   },
 }));
-vi.mock("./settings-environment-filter", () => ({
+rs.mock("./settings-environment-filter", () => ({
   useSettingsEnvironmentFilter: () => ({
     selectedTargets: mocks.targets,
     projectGroups: [

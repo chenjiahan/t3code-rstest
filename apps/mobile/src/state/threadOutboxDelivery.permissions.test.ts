@@ -12,24 +12,24 @@ import * as Cause from "effect/Cause";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { threadOutboxRetryDelayMs, type QueuedThreadMessage } from "./thread-outbox-model";
+import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
+import type { QueuedThreadMessage } from "./thread-outbox-model";
 
-const state = vi.hoisted(() => ({
+const state = rs.hoisted(() => ({
   draftText: "Keep this draft separate",
   cleanups: [] as Array<() => void>,
   delivery: null as {
     readonly drain: () => void;
     readonly dispose: () => void;
   } | null,
-  start: vi.fn(),
-  metadata: vi.fn(),
-  runtime: vi.fn(),
-  interaction: vi.fn(),
-  prepare: vi.fn(),
-  checkout: vi.fn(),
-  removeStoredMessage: vi.fn(async () => {}),
-  pendingTaskConfirm: vi.fn<(request: { onConfirm: () => void }) => void>(),
+  start: rs.fn(),
+  metadata: rs.fn(),
+  runtime: rs.fn(),
+  interaction: rs.fn(),
+  prepare: rs.fn(),
+  checkout: rs.fn(),
+  removeStoredMessage: rs.fn(async () => {}),
+  pendingTaskConfirm: rs.fn<(request: { onConfirm: () => void }) => void>(),
   // Delivery runs commands as Effects; tests steer them with the settled results the mocks return.
   command: (Effect: typeof import("effect/Effect"), settle: (input: unknown) => unknown) => ({
     label: "command",
@@ -45,8 +45,8 @@ const state = vi.hoisted(() => ({
         ),
       ),
   }),
-  modelUnavailable: vi.fn(() => false),
-  familyMount: vi.fn(() => () => {}),
+  modelUnavailable: rs.fn(() => false),
+  familyMount: rs.fn(() => () => {}),
   threadShells: null as unknown as Atom.Writable<ReadonlyArray<unknown>>,
   manager: null as unknown as ReturnType<
     typeof import("./thread-outbox-manager").createThreadOutboxManager
@@ -65,12 +65,13 @@ const state = vi.hoisted(() => ({
     environment: { capabilities: {} },
   },
 }));
-vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
-vi.mock("../components/ui/Dialog", () => ({ alert: vi.fn(), confirm: state.pendingTaskConfirm }));
-vi.mock("./shell", () => ({ environmentShell: {} }));
-vi.mock("./session", async () => {
-  const { Atom } = await import("effect/reactivity");
-  const { appAtomRegistry } = await import("./atom-registry");
+rs.mock("react-native", () => ({ Alert: { alert: rs.fn() } }));
+rs.mock("../components/ui/Dialog", () => ({ alert: rs.fn(), confirm: state.pendingTaskConfirm }));
+rs.mock("./shell", () => ({ environmentShell: {} }));
+const loadedAtomRegistry = await import("./atom-registry");
+rs.doMock("./session", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const { appAtomRegistry } = loadedAtomRegistry;
   // A session's state is reduced to whether it grants the operate scope.
   const sessionStateAtom = Atom.family((_id: string) => Atom.make(false).pipe(Atom.keepAlive));
   const sessionHasScope = (granted: boolean, scope: string) =>
@@ -82,28 +83,28 @@ vi.mock("./session", async () => {
       sessionHasScope(appAtomRegistry.get(sessionStateAtom(environmentId)), scope),
   };
 });
-vi.mock("./projects", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./projects", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return { environmentProjects: { projectsAtom: Atom.make([]) } };
 });
-vi.mock("./workspace", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./workspace", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     workspaceConnections: {
       environmentsAtom: Atom.make([{ environmentId: "secondary", connectionState: "connected" }]),
     },
   };
 });
-vi.mock("./server", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./server", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     serverEnvironment: { configValueAtom: Atom.family((_id: string) => Atom.make(state.config)) },
     environmentServerConfigsAtom: Atom.make(new Map([["secondary", state.config]])),
   };
 });
-vi.mock("./threads", async () => {
-  const { Atom, AsyncResult } = await import("effect/reactivity");
-  const Effect = await import("effect/Effect");
+rs.mock("./threads", () => {
+  const { Atom, AsyncResult } = require("effect/reactivity") as typeof import("effect/reactivity");
+  const Effect = require("effect/Effect") as typeof import("effect/Effect");
   state.threadShells = Atom.make<ReadonlyArray<unknown>>([state.thread]).pipe(Atom.keepAlive);
   return {
     threadEnvironment: {
@@ -116,24 +117,29 @@ vi.mock("./threads", async () => {
     threadFamilies: {
       mount: state.familyMount,
       familyAtom: () => Atom.make(AsyncResult.success({})),
-      refresh: vi.fn(),
+      refresh: rs.fn(),
     },
     environmentThreadDetails: { stateAtom: () => Atom.make(null) },
   };
 });
-vi.mock("./git", async () => ({
+rs.mock("./git", () => ({
   gitEnvironment: {
-    preparePullRequestThread: state.command(await import("effect/Effect"), state.checkout),
+    preparePullRequestThread: state.command(
+      require("effect/Effect") as typeof import("effect/Effect"),
+      state.checkout,
+    ),
   },
 }));
-vi.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
-vi.mock("../lib/modelOptions", () => ({ isModelSelectionUnavailable: state.modelUnavailable }));
-vi.mock("../lib/uuid", () => ({ uuidv4: () => "uuid", randomHex: () => "abcd" }));
-vi.mock("../lib/attachmentUpload", () => ({ prepareTurnAttachments: state.prepare }));
-vi.mock("./composer-attachment-uploads", () => ({ uploadComposerAttachmentShared: vi.fn() }));
-vi.mock("./thread-outbox", async () => {
-  const { createThreadOutboxManager } = await import("./thread-outbox-manager");
-  const { appAtomRegistry } = await import("./atom-registry");
+rs.mock("./orchestration", () => ({ orchestrationEnvironment: {} }));
+rs.mock("../lib/modelOptions", () => ({ isModelSelectionUnavailable: state.modelUnavailable }));
+rs.mock("../lib/uuid", () => ({ uuidv4: () => "uuid", randomHex: () => "abcd" }));
+rs.mock("../lib/attachmentUpload", () => ({ prepareTurnAttachments: state.prepare }));
+rs.mock("./composer-attachment-uploads", () => ({ uploadComposerAttachmentShared: rs.fn() }));
+const loadedThreadOutboxManager = await import("./thread-outbox-manager");
+const loadedAtomRegistry2 = await import("./atom-registry");
+rs.doMock("./thread-outbox", () => {
+  const { createThreadOutboxManager } = loadedThreadOutboxManager;
+  const { appAtomRegistry } = loadedAtomRegistry2;
   state.manager = createThreadOutboxManager({
     registry: appAtomRegistry,
     storage: {
@@ -151,45 +157,48 @@ vi.mock("./thread-outbox", async () => {
       state.manager.update(message, revision),
   };
 });
-vi.mock("./use-thread-outbox", async (importOriginal) => {
-  const { Atom } = await import("effect/reactivity");
+const actualUseThreadOutbox =
+  await rs.importActual<typeof import("./use-thread-outbox")>("./use-thread-outbox");
+rs.doMock("./use-thread-outbox", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
-    ...(await importOriginal<typeof import("./use-thread-outbox")>()),
+    ...actualUseThreadOutbox,
     threadOutboxShellStatusesAtom: Atom.make(new Map([["secondary", "live"]])),
   };
 });
-vi.mock("./use-composer-drafts", async () => {
-  const { Atom } = await import("effect/reactivity");
+const { threadOutboxRetryDelayMs } = await import("./thread-outbox-model");
+const { usePendingTaskListActions } = await import("../features/home/usePendingTaskListActions");
+const { appAtomRegistry } = await import("./atom-registry");
+const { buildPendingNewTasks } = await import("./pending-new-tasks-model");
+const { pendingThreadCreationOutcomesAtom } = await import("./pending-thread-creation");
+const { environmentSession } = await import("./session");
+const { dispatchingQueuedMessageIdsAtom, editingQueuedMessageIdsAtom } =
+  await import("./use-thread-outbox");
+const { createThreadOutboxDelivery } = await import("./threadOutboxDelivery");
+const { workspaceConnections } = await import("./workspace");
+rs.mock("./use-composer-drafts", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   return {
     composerDraftsAtom: Atom.make({}),
     removeDeliveredCloudQueuedMessage: async () => {},
-    appendComposerDraftAttachments: vi.fn(),
-    clearComposerDraft: vi.fn(),
-    clearComposerDraftContent: vi.fn(),
-    flushComposerDrafts: vi.fn(async () => {}),
-    getComposerDraftSnapshot: vi.fn(() => ({ text: state.draftText, attachments: [] })),
-    mergeComposerDraftContent: vi.fn(async (_key: string, input: { text: string }) => {
+    appendComposerDraftAttachments: rs.fn(),
+    clearComposerDraft: rs.fn(),
+    clearComposerDraftContent: rs.fn(),
+    flushComposerDrafts: rs.fn(async () => {}),
+    getComposerDraftSnapshot: rs.fn(() => ({ text: state.draftText, attachments: [] })),
+    mergeComposerDraftContent: rs.fn(async (_key: string, input: { text: string }) => {
       state.draftText += `\n${input.text}`;
     }),
-    replaceComposerDraftAttachments: vi.fn(),
-    scheduleUnusedComposerAttachmentCleanup: vi.fn(),
-    setFreshSessionPending: vi.fn(),
-    undoComposerDraftMerge: vi.fn(),
-    updateComposerDraftSettings: vi.fn(),
-    waitForComposerDraftsLoaded: vi.fn(),
+    replaceComposerDraftAttachments: rs.fn(),
+    scheduleUnusedComposerAttachmentCleanup: rs.fn(),
+    setFreshSessionPending: rs.fn(),
+    undoComposerDraftMerge: rs.fn(),
+    updateComposerDraftSettings: rs.fn(),
+    waitForComposerDraftsLoaded: rs.fn(),
   };
 });
 
-import { usePendingTaskListActions } from "../features/home/usePendingTaskListActions";
-import { appAtomRegistry } from "./atom-registry";
-import { buildPendingNewTasks } from "./pending-new-tasks-model";
-import { pendingThreadCreationOutcomesAtom } from "./pending-thread-creation";
-import { environmentSession } from "./session";
-import { dispatchingQueuedMessageIdsAtom, editingQueuedMessageIdsAtom } from "./use-thread-outbox";
-
 const sendingMessageIds = () => Object.keys(appAtomRegistry.get(dispatchingQueuedMessageIdsAtom));
-import { createThreadOutboxDelivery } from "./threadOutboxDelivery";
-import { workspaceConnections } from "./workspace";
 
 const message = (overrides: Partial<QueuedThreadMessage> = {}): QueuedThreadMessage => ({
   environmentId: EnvironmentId.make("secondary"),
@@ -502,8 +511,8 @@ describe("queued task launches", () => {
   /** The server creates the thread, but the launch reply is lost; the thread then shows up. */
   async function loseLaunchReply(queued: QueuedThreadMessage, edit?: string): Promise<void> {
     setOperateGrant("secondary", true);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    state.cleanups.push(() => vi.useRealTimers());
+    rs.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    state.cleanups.push(() => rs.useRealTimers());
     await state.manager.enqueue(queued);
     state.start.mockImplementationOnce(async () => {
       if (edit !== undefined) await state.manager.update({ ...queued, text: edit });
@@ -519,7 +528,7 @@ describe("queued task launches", () => {
     const release = appAtomRegistry.subscribe(dispatchingQueuedMessageIdsAtom, (ids) => {
       if (Object.keys(ids).length === 0) settled.resolve();
     });
-    vi.advanceTimersByTime(threadOutboxRetryDelayMs(1));
+    rs.advanceTimersByTime(threadOutboxRetryDelayMs(1));
     await settled.promise.finally(release);
   }
 
@@ -670,8 +679,8 @@ describe("queued delivery timing", () => {
 
   it("sends at once when its environment reconnects instead of waiting out the backoff", async () => {
     setOperateGrant("secondary", true);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    state.cleanups.push(() => vi.useRealTimers());
+    rs.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    state.cleanups.push(() => rs.useRealTimers());
     const connected = [{ environmentId: "secondary", connectionState: "connected" }];
     state.cleanups.push(() => appAtomRegistry.set(environments, connected));
     await state.manager.enqueue(message());

@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - plain local servers stand in for LAN services.
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -460,7 +460,8 @@ describe("HtmlRender", () => {
   it.live("keeps every local file but the page itself out of the browser", (ctx) =>
     Effect.gen(function* () {
       const executable = (yield* HostProcess.Environment)[TEST_BROWSER_ENV];
-      if (!executable) return ctx.skip(`Set ${TEST_BROWSER_ENV} to run this test.`);
+      // The browser binary is opt-in via TEST_BROWSER_ENV.
+      if (!executable) return ctx.skip();
       yield* Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -489,7 +490,8 @@ describe("HtmlRender", () => {
   it.live("keeps the page off this machine's local network", (ctx) =>
     Effect.gen(function* () {
       const executable = (yield* HostProcess.Environment)[TEST_BROWSER_ENV];
-      if (!executable) return ctx.skip(`Set ${TEST_BROWSER_ENV} to run this test.`);
+      // The browser binary is opt-in via TEST_BROWSER_ENV.
+      if (!executable) return ctx.skip();
       const requests: Array<string> = [];
       const server = yield* Effect.acquireRelease(
         Effect.callback<NodeHttp.Server>((resume) => {

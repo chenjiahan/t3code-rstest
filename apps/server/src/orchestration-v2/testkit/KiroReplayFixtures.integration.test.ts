@@ -1,4 +1,4 @@
-import { describe } from "@effect/vitest";
+import { describe } from "@rstest/core";
 
 import { KiroOrchestratorReplayHarness } from "../Adapters/KiroAdapterV2.testkit.ts";
 import { itRunsReplayFixtures, runReplayFixture } from "./ProviderReplayFixtures.ts";

@@ -1,4 +1,4 @@
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import {
   EnvironmentId,
   AuthOrchestrationReadScope,
@@ -10,7 +10,7 @@ import {
   type GitRunStackedActionInput,
   type GitRunStackedActionResult,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -533,7 +533,7 @@ describe("vcsActionState", () => {
   );
 });
 
-vi.mock("./session.ts", () => ({
+rs.mock("./session.ts", () => ({
   createEnvironmentSessionAtoms: () => ({ sessionStateAtom: grantedSessions }),
 }));
 const grantedSessions = Atom.family((_id: EnvironmentId) =>

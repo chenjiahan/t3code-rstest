@@ -1,4 +1,4 @@
-import { assert } from "@effect/vitest";
+import { assert } from "@rstest/core";
 import type { OrchestrationV2TurnItem, ProviderReplayTranscript } from "@t3tools/contracts";
 
 import type { OrchestratorV2ScenarioResult } from "../../OrchestratorScenario.ts";

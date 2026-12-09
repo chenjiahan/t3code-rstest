@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- The synchronous shell probe runs real commands with isolated config files.
+import * as actualNodeChildProcess from "node:child_process" with { rstest: "importActual" };
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { it as effectIt } from "@effect/vitest";
+import { it as effectIt } from "effect-rstest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { DesktopHostTelemetryMessage } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
@@ -11,7 +12,7 @@ import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
 import {
   applyShellEnvironment,
@@ -42,13 +43,13 @@ import {
 
 const decodeDesktopHostMessage = Schema.decodeUnknownSync(DesktopHostTelemetryMessage);
 
-const nativeProbe = vi.hoisted(() => ({
-  execFile: vi.fn<typeof import("node:child_process").execFile>(),
+const nativeProbe = rs.hoisted(() => ({
+  execFile: rs.fn<typeof import("node:child_process").execFile>(),
   original: undefined as unknown as typeof import("node:child_process").execFile,
 }));
 
-vi.mock("node:child_process", async (importOriginal) => {
-  const original = await importOriginal<typeof import("node:child_process")>();
+rs.mock("node:child_process", () => {
+  const original = actualNodeChildProcess;
   nativeProbe.original = original.execFile;
   return { ...original, execFile: nativeProbe.execFile.mockImplementation(original.execFile) };
 });
@@ -69,7 +70,7 @@ const withWindowsEnvironmentMocks = <A, E, R>(
 
 describe("readEnvironmentFromLoginShell", () => {
   it("extracts multiple environment variables from a login shell command", () => {
-    const execFile = vi.fn<
+    const execFile = rs.fn<
       (
         file: string,
         args: ReadonlyArray<string>,
@@ -124,7 +125,7 @@ describe("mergePathEntries", () => {
 describe("readEnvironmentFromWindowsShell", () => {
   effectIt.effect("extracts environment variables from a PowerShell command", () =>
     Effect.gen(function* () {
-      const execFile = vi.fn<
+      const execFile = rs.fn<
         (
           file: string,
           args: ReadonlyArray<string>,
@@ -155,7 +156,7 @@ describe("readEnvironmentFromWindowsShell", () => {
 
   effectIt.effect("strips CRLF delimiters from captured PowerShell values", () =>
     Effect.gen(function* () {
-      const execFile = vi.fn<
+      const execFile = rs.fn<
         (
           file: string,
           args: ReadonlyArray<string>,
@@ -182,18 +183,18 @@ describe("readEnvironmentFromWindowsShell", () => {
       Effect.gen(function* () {
         const name = "T3CODE_TEST_NON_ASCII_PATH";
         const value = "C:\\Users\\Jürgen\\Grüße";
-        vi.stubEnv(name, value);
+        rs.stubEnv(name, value);
         try {
           expect(yield* readEnvironmentFromWindowsShell([name])).toEqual({ [name]: value });
         } finally {
-          vi.unstubAllEnvs();
+          rs.unstubAllEnvs();
         }
       }),
   );
 
   effectIt.effect("falls back to Windows PowerShell when pwsh.exe is unavailable", () =>
     Effect.gen(function* () {
-      const execFile = vi.fn<
+      const execFile = rs.fn<
         (
           file: string,
           args: ReadonlyArray<string>,
@@ -443,7 +444,7 @@ effectIt.layer(NodeServices.layer)("resolveSpawnCommand", (it) => {
         yield* fs.writeFileString(fixture, "");
         const stat = yield* Effect.promise(() => NodeFS.promises.stat(fixture));
         const files = new Set<string>();
-        using _stat = vi.spyOn(NodeFS.promises, "stat").mockImplementation(async (candidate) => {
+        using _stat = rs.spyOn(NodeFS.promises, "stat").mockImplementation(async (candidate) => {
           if (!files.has(String(candidate))) throw new Error("not found");
           return stat;
         });
@@ -628,13 +629,13 @@ effectIt.layer(NodeServices.layer)("resolveSpawnCommand", (it) => {
 effectIt.layer(NodeServices.layer)("resolveWindowsEnvironment", (it) => {
   it.effect("uses known CLI directories as a fallback without changing shell PATH priority", () =>
     Effect.gen(function* () {
-      const readEnvironment = vi.fn(
+      const readEnvironment = rs.fn(
         (_names: ReadonlyArray<string>, options?: { loadProfile?: boolean }) =>
           options?.loadProfile
             ? { PATH: "C:\\Profile\\Bin" }
             : { PATH: "C:\\Shell\\Bin;C:\\Windows\\System32" },
       );
-      const commandAvailable = vi.fn(() => Effect.succeed(true));
+      const commandAvailable = rs.fn(() => Effect.succeed(true));
 
       expect(
         yield* withWindowsEnvironmentMocks(
@@ -671,7 +672,7 @@ effectIt.layer(NodeServices.layer)("resolveWindowsEnvironment", (it) => {
 
   it.effect("loads the PowerShell profile when baseline env cannot resolve node", () =>
     Effect.gen(function* () {
-      const readEnvironment = vi.fn(
+      const readEnvironment = rs.fn(
         (_names: ReadonlyArray<string>, options?: { loadProfile?: boolean }) =>
           options?.loadProfile
             ? {
@@ -681,7 +682,7 @@ effectIt.layer(NodeServices.layer)("resolveWindowsEnvironment", (it) => {
               }
             : { PATH: "C:\\Shell\\Bin;C:\\Windows\\System32" },
       );
-      const commandAvailable = vi.fn(() => Effect.succeed(false));
+      const commandAvailable = rs.fn(() => Effect.succeed(false));
 
       expect(
         yield* withWindowsEnvironmentMocks(

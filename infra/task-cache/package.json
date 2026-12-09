@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir .",
+    "test": "rstest -c ../../rstest.config.ts",
     "typecheck": "effect-tsgo tsrs --noEmit",
     "smoke": "node scripts/smoke.ts",
     "deploy": "alchemy deploy --stage prod",
@@ -19,8 +19,9 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260601.1",
     "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
+    "@rstest/core": "catalog:",
     "@types/node": "catalog:",
+    "effect-rstest": "catalog:",
     "vite-plus": "catalog:"
   }
 }

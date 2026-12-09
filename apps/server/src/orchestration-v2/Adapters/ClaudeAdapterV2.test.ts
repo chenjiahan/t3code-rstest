@@ -1,11 +1,14 @@
 // @effect-diagnostics nodeBuiltinImport:off -- workflow fixtures use files and the fake Claude CLI uses Node streams
+import * as actualClaudeAgentSdk from "@anthropic-ai/claude-agent-sdk" with {
+  rstest: "importActual",
+};
 import * as NodeEvents from "node:events";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeStream from "node:stream";
 
 import * as ClaudeSdk from "@anthropic-ai/claude-agent-sdk";
-import { beforeEach, vi } from "vite-plus/test";
+import { beforeEach, rs } from "@rstest/core";
 
 import type {
   ElicitationRequest,
@@ -53,7 +56,7 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import { mcpAppFromToolItem } from "@t3tools/shared/toolOutput";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -115,13 +118,13 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
 
-vi.mock("@anthropic-ai/claude-agent-sdk", async (importOriginal) => ({
-  ...(await importOriginal<typeof ClaudeSdk>()),
-  resolveSettings: vi.fn(),
+rs.mock("@anthropic-ai/claude-agent-sdk", () => ({
+  ...actualClaudeAgentSdk,
+  resolveSettings: rs.fn(),
 }));
 
 beforeEach(() => {
-  vi.mocked(ClaudeSdk.resolveSettings).mockReset().mockResolvedValue({
+  rs.mocked(ClaudeSdk.resolveSettings).mockReset().mockResolvedValue({
     effective: {},
     provenance: {},
     sources: [],
@@ -4289,9 +4292,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-cwd-" });
         const remoteFile = path.join(home, "remote-settings.json");
         const sdk = yield* Effect.promise(() =>
-          vi.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
+          rs.importActual<typeof ClaudeSdk>("@anthropic-ai/claude-agent-sdk"),
         );
-        vi.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
+        rs.mocked(ClaudeSdk.resolveSettings).mockImplementation(sdk.resolveSettings);
         const openWith = (launchArgs: string) =>
           Effect.scoped(
             Effect.gen(function* () {
@@ -4380,7 +4383,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
     it.effect("asks before restricted Full access tools and follows policy across turns", () =>
       Effect.gen(function* () {
-        const resolveSettings = vi
+        const resolveSettings = rs
           .mocked(ClaudeSdk.resolveSettings)
           .mockImplementation(async (options) => ({
             effective:
@@ -4689,7 +4692,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           "permissions": { "disableBypassPermissionsMode": "disable", },
         }`,
           );
-          const resolveSettings = vi.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
+          const resolveSettings = rs.mocked(ClaudeSdk.resolveSettings).mockResolvedValue({
             effective: { disableAutoMode: "disable" },
             provenance: {},
             sources: [{ source: "project", settings: { disableAutoMode: "disable" } }],
@@ -4763,7 +4766,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           yield* fileSystem.writeFileString(settingsFile, "{ invalid json");
           assert.equal((yield* open).permissionMode, "auto");
           yield* fileSystem.remove(settingsFile);
-          const resolveSettings = vi
+          const resolveSettings = rs
             .mocked(ClaudeSdk.resolveSettings)
             .mockClear()
             .mockRejectedValueOnce(new Error("Cannot resolve managed settings"))

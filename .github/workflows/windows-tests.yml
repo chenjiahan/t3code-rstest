@@ -64,8 +64,6 @@ jobs:
         if: inputs.package == '' || inputs.package == 'apps/desktop'
         run: vp run --filter "@t3tools/desktop" ensure:electron
 
-      # `vp run ... test -- <files>` does not forward positional args to vitest,
-      # so file-scoped runs call `vp test run` inside the package instead.
       - name: Test
         shell: pwsh
         run: |
@@ -77,5 +75,14 @@ jobs:
             vp run --filter "./$package" test
           } else {
             Set-Location $package
-            vp test run $files.Split(' ')
+            $requested = $files.Split(' ')
+            if ($package -eq 'apps/web') {
+              $browser = @($requested | Where-Object { $_ -match '\.browser\.test\.tsx?$' })
+              $requested = @($requested | Where-Object { $_ -notmatch '\.browser\.test\.tsx?$' })
+              if ($browser.Count) {
+                pnpm run test:browser @browser
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              }
+            }
+            if ($requested.Count) { pnpm run test @requested }
           }

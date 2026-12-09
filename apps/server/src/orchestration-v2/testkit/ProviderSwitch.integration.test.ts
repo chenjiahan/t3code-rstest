@@ -1,9 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "effect-rstest";
 import {
   CommandId,
   type ChatAttachment,
@@ -627,7 +627,7 @@ class ClaudeMcpRegistrationTimeoutError extends Schema.TaggedError<ClaudeMcpRegi
 
 function failInlineDeliveryWrite(eventSink: EventSink.EventSinkV2Shape) {
   const write = eventSink.write;
-  return vi.spyOn(eventSink, "write").mockImplementation((input) =>
+  return rs.spyOn(eventSink, "write").mockImplementation((input) =>
     input.events.some(
       (event) =>
         event.type === "context-handoff.updated" && event.payload.delivery?.status === "inline",

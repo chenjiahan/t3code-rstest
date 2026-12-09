@@ -1,11 +1,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { expect, it } from "@effect/vitest";
+import { expect, it } from "effect-rstest";
 import { ScheduledTaskUpsertInput } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import { afterEach, vi } from "vite-plus/test";
+import { afterEach, rs } from "@rstest/core";
 
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -17,7 +17,7 @@ import { ServerActivation } from "../serverActivation.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { rs.unstubAllEnvs(); });
 
 const dependencies = Layer.mergeAll(
   NodeCrypto.layer,
@@ -63,7 +63,7 @@ it.effect.each([
   },
 ] as const)("persists elapsed interval $zone from $from", ({ zone, from, everyMs, expected }) =>
   Effect.gen(function* () {
-    vi.stubEnv("TZ", zone);
+    rs.stubEnv("TZ", zone);
     yield* TestClock.setTime(Date.parse(from));
     yield* Effect.gen(function* () {
       const service = yield* ScheduledTaskService.ScheduledTaskService;
@@ -97,7 +97,7 @@ it.effect.each([
   { from: "2026-10-31T23:30:00.000Z", expected: "2026-11-01T14:00:00.000Z" },
 ] as const)("keeps fixed-time schedules on the local calendar from $from", ({ from, expected }) =>
   Effect.gen(function* () {
-    vi.stubEnv("TZ", "America/New_York");
+    rs.stubEnv("TZ", "America/New_York");
     yield* TestClock.setTime(Date.parse(from));
     yield* Effect.gen(function* () {
       const service = yield* ScheduledTaskService.ScheduledTaskService;

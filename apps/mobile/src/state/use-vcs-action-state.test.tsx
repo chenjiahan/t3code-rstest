@@ -2,19 +2,19 @@ import { RegistryContext } from "@effect/atom-react";
 import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 
-const mocks = vi.hoisted(() => ({
-  notificationAsync: vi.fn(() => Promise.resolve()),
+const mocks = rs.hoisted(() => ({
+  notificationAsync: rs.fn(() => Promise.resolve()),
 }));
 
-vi.mock("expo-haptics", () => ({
+rs.mock("expo-haptics", () => ({
   NotificationFeedbackType: { Success: "success", Error: "error" },
   notificationAsync: mocks.notificationAsync,
 }));
 
-vi.mock("./vcs", async () => {
-  const { Atom } = await import("effect/reactivity");
+rs.mock("./vcs", () => {
+  const { Atom } = require("effect/reactivity") as typeof import("effect/reactivity");
   const idle = Atom.make({ isRunning: false });
   return { vcsActionManager: { stateAtom: () => idle } };
 });
@@ -30,7 +30,7 @@ const owner = { environmentId: EnvironmentId.make("first"), threadId: ThreadId.m
 const otherThread = { ...owner, threadId: ThreadId.make("thread-b") };
 
 function mountGitBanner() {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rs.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
 
@@ -57,7 +57,7 @@ function mountGitBanner() {
     },
     [Symbol.dispose]() {
       act(() => root.unmount());
-      vi.unstubAllGlobals();
+      rs.unstubAllGlobals();
     },
   };
 }

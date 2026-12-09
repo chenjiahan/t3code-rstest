@@ -2,7 +2,7 @@
 import * as NodeNet from "node:net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution, type SpawnExecutableResolver } from "@t3tools/shared/shell";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "effect-rstest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,14 +19,14 @@ import {
   HttpClientResponse,
 } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import { vi } from "vite-plus/test";
+import { rs } from "@rstest/core";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ConnectReachability from "./ConnectReachability.ts";
 import { classifyReachability, type ReachabilityFacts } from "./ConnectReachability.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 
-vi.mock("node:net", { spy: true });
+rs.mock("node:net", { spy: true });
 
 const checkedAt = "2026-10-19T00:00:00.000Z";
 const connected = {
@@ -122,7 +122,7 @@ const reachabilityLayer = (
   );
 
 const mockEdgeConnect = () =>
-  vi.spyOn(NodeNet, "connect").mockImplementation(() => {
+  rs.spyOn(NodeNet, "connect").mockImplementation(() => {
     const socket = new NodeNet.Socket();
     queueMicrotask(() => socket.emit("connect"));
     return socket;
@@ -315,7 +315,7 @@ describe("ConnectReachability tailscale and edge probes", () => {
   };
 
   const mockEdgeTimeout = () =>
-    vi.spyOn(NodeNet, "connect").mockImplementation(() => {
+    rs.spyOn(NodeNet, "connect").mockImplementation(() => {
       const socket = new NodeNet.Socket();
       queueMicrotask(() => socket.emit("error", new Error("ETIMEDOUT")));
       return socket;

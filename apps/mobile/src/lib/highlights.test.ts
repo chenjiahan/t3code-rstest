@@ -1,10 +1,14 @@
 import { codeToTokens } from "@pierre/highlights";
 import { pierreDark, pierreLight } from "@pierre/highlights/themes";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, rs } from "@rstest/core";
 import { highlightCode, tokenizeCode } from "./highlights";
 
-vi.mock("react-native-nitro-modules", async () => {
-  const { createWasmHighlightsModule } = await import("./highlights.testing");
+rs.mock("react-native-nitro-modules", () => {
+  const { createWasmHighlightsModule } = process
+    .getBuiltinModule("node:module")
+    .createRequire(import.meta.url)(
+    "./highlights.testing.ts",
+  ) as typeof import("./highlights.testing");
   const highlights = createWasmHighlightsModule();
   return { NitroModules: { hasHybridObject: () => true, createHybridObject: () => highlights } };
 });

@@ -1,4 +1,4 @@
-import { describe, it } from "@effect/vitest";
+import { describe, it } from "effect-rstest";
 
 import { CursorOrchestratorReplayHarness } from "../Adapters/CursorAdapterV2.testkit.ts";
 import { messageRestartInput } from "./fixtures/message_steering/input.ts";

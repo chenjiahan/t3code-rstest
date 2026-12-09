@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, rs } from "@rstest/core";
 import type { PreparedVoiceTranscription } from "@t3tools/client-runtime/voice-input";
 import { resetVoiceInputGlobalsForTests } from "../../../../../packages/client-runtime/src/voice-input/controller";
 import {
@@ -8,11 +8,11 @@ import {
   releaseAudioSession,
 } from "../../lib/audioSession";
 
-const audio = vi.hoisted(() => ({
-  setMode: vi.fn(async (_mode: unknown) => {}),
-  setActive: vi.fn(async (_active: boolean) => {}),
+const audio = rs.hoisted(() => ({
+  setMode: rs.fn(async (_mode: unknown) => {}),
+  setActive: rs.fn(async (_active: boolean) => {}),
 }));
-vi.mock("expo-audio", () => ({
+rs.mock("expo-audio", () => ({
   AudioModule: {},
   setAudioModeAsync: audio.setMode,
   setIsAudioActiveAsync: audio.setActive,
@@ -33,16 +33,16 @@ function createSession(
     >
   >,
 ) {
-  const releaseKeepAwake = vi.fn();
-  const keepAwake = vi.fn(() => releaseKeepAwake);
-  const publishAudioLevels = vi.fn();
+  const releaseKeepAwake = rs.fn();
+  const keepAwake = rs.fn(() => releaseKeepAwake);
+  const publishAudioLevels = rs.fn();
   const recorder = {
     uri: "file:///voice.m4a",
-    prepareToRecordAsync: vi.fn(async () => {}),
-    record: vi.fn(),
-    stop: vi.fn(async () => {}),
+    prepareToRecordAsync: rs.fn(async () => {}),
+    record: rs.fn(),
+    stop: rs.fn(async () => {}),
   };
-  const prepare = vi.fn(async (): Promise<PreparedVoiceTranscription> => ({
+  const prepare = rs.fn(async (): Promise<PreparedVoiceTranscription> => ({
     locale: "en-US",
     transcribe: async () => "spoken text",
   }));
@@ -51,8 +51,8 @@ function createSession(
     getTranscriber: () => ({ prepare }),
     requestPermission: async () => ({ granted: true, canAskAgain: true }),
     configureRecording: async () => {},
-    releaseRecording: vi.fn(async () => {}),
-    deleteRecording: vi.fn(),
+    releaseRecording: rs.fn(async () => {}),
+    deleteRecording: rs.fn(),
     sampleRecording: () => null,
     publishAudioLevels,
     keepAwake,
@@ -67,7 +67,7 @@ describe("global voice input", () => {
   it.each(["complete"])(
     "protects recording from inline playback and releases its session after %s",
     async (outcome) => {
-      const pause = vi.fn();
+      const pause = rs.fn();
       const playback = acquireAudioSession("playback", pause);
       await activateAudioSession(playback);
       let recording!: ReturnType<typeof acquireAudioSession>;
@@ -86,7 +86,7 @@ describe("global voice input", () => {
       if (outcome === "activation failure") {
         audio.setActive.mockRejectedValueOnce(new Error("Audio activation failed"));
       }
-      await session.start(createVoiceInputTarget("first", () => "", vi.fn(), { start: 0, end: 0 }));
+      await session.start(createVoiceInputTarget("first", () => "", rs.fn(), { start: 0, end: 0 }));
       expect(audio.setMode).toHaveBeenCalledWith(
         expect.objectContaining({ allowsRecording: true, allowBluetoothRecording: false }),
       );
@@ -118,7 +118,7 @@ describe("global voice input", () => {
       );
       expect(audio.setActive).toHaveBeenLastCalledWith(true);
       await releaseAudioSession(replay);
-      vi.clearAllMocks();
+      rs.clearAllMocks();
     },
   );
 
@@ -126,10 +126,10 @@ describe("global voice input", () => {
     "keeps the starting selection $selection after navigation",
     async ({ selection, expected, cursor }) => {
       const { session } = createSession();
-      const commit = vi.fn();
+      const commit = rs.fn();
       await session.start(createVoiceInputTarget("first", () => "hello world", commit, selection));
       await session.start(
-        createVoiceInputTarget("second", () => "other prompt", vi.fn(), { start: 12, end: 12 }),
+        createVoiceInputTarget("second", () => "other prompt", rs.fn(), { start: 12, end: 12 }),
       );
       await session.controller.stop();
       expect(commit).toHaveBeenCalledWith(expected, {
@@ -170,7 +170,7 @@ describe("global voice input", () => {
     async (change) => {
       const { session } = createSession();
       let text: string | null = "first";
-      const commit = vi.fn();
+      const commit = rs.fn();
       await session.start(
         createVoiceInputTarget("first", () => text, commit, { start: 5, end: 5 }),
       );
@@ -183,7 +183,7 @@ describe("global voice input", () => {
 
   it("finishes the original draft at the recording limit while it is off screen", async () => {
     const { session, recorder } = createSession();
-    const commit = vi.fn();
+    const commit = rs.fn();
     await session.start(
       createVoiceInputTarget("first", () => "first", commit, { start: 5, end: 5 }),
     );
@@ -198,7 +198,7 @@ describe("global voice input", () => {
   });
 
   it("holds the screen awake and meters only while recording", async () => {
-    vi.useFakeTimers();
+    rs.useFakeTimers();
     try {
       let sample: VoiceRecordingSample = { durationMillis: 0, metering: -100 };
       const { session, keepAwake, releaseKeepAwake, publishAudioLevels } = createSession({
@@ -208,7 +208,7 @@ describe("global voice input", () => {
       session.subscribe(() => snapshots.push(session.getSnapshot().elapsedSeconds));
 
       await session.start(
-        createVoiceInputTarget("first", () => "first", vi.fn(), { start: 5, end: 5 }),
+        createVoiceInputTarget("first", () => "first", rs.fn(), { start: 5, end: 5 }),
       );
       expect(session.getSnapshot().state.phase).toBe("recording");
       expect(keepAwake).toHaveBeenCalledTimes(1);
@@ -216,7 +216,7 @@ describe("global voice input", () => {
       expect(publishAudioLevels).not.toHaveBeenCalled();
 
       sample = { durationMillis: 2_400, metering: 0 };
-      vi.advanceTimersByTime(80);
+      rs.advanceTimersByTime(80);
       expect(session.getSnapshot().elapsedSeconds).toBe(2);
       expect(publishAudioLevels).toHaveBeenLastCalledWith(expect.arrayContaining([1]));
 
@@ -224,7 +224,7 @@ describe("global voice input", () => {
       expect(releaseKeepAwake).toHaveBeenCalledTimes(1);
       const publishedLevels = publishAudioLevels.mock.calls.length;
       const publishedSnapshots = snapshots.length;
-      vi.advanceTimersByTime(800);
+      rs.advanceTimersByTime(800);
       expect(publishAudioLevels).toHaveBeenCalledTimes(publishedLevels);
       expect(snapshots).toHaveLength(publishedSnapshots);
       // The finished recording's time stays readable until the next one starts.
@@ -232,7 +232,7 @@ describe("global voice input", () => {
 
       sample = { durationMillis: 0, metering: -100 };
       await session.start(
-        createVoiceInputTarget("first", () => "first", vi.fn(), { start: 5, end: 5 }),
+        createVoiceInputTarget("first", () => "first", rs.fn(), { start: 5, end: 5 }),
       );
       expect(session.getSnapshot().elapsedSeconds).toBe(0);
       expect(publishAudioLevels).toHaveBeenLastCalledWith(expect.not.arrayContaining([1]));
@@ -240,7 +240,7 @@ describe("global voice input", () => {
       session.dispose();
       expect(releaseKeepAwake).toHaveBeenCalledTimes(2);
     } finally {
-      vi.useRealTimers();
+      rs.useRealTimers();
     }
   });
 });
