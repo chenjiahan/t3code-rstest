@@ -1,3 +1,20 @@
+## tsgo vs tsrs on T3 Code
+
+Both compilers target [TypeScript 7.1 RC](https://github.com/microsoft/TypeScript/commit/75280642094620aaa7fa01077be1f456d0178655). The benchmark runs each native binary with `--noEmit` once per workspace, serially across 44 projects. It keeps default compiler parallelism and skips the task runner, the Effect wrapper and incremental reuse.
+
+| Compiler                   | Median total time | Median peak RSS |
+| -------------------------- | ----------------: | --------------: |
+| tsgo (TypeScript 7.1.1-rc) |          106.03 s |        4.38 GiB |
+| tsrs 7.1.0-rc.4            |           32.18 s |        1.75 GiB |
+
+This snapshot covers eight paired rounds from jobs 2 and 3 on 4-vCPU Ubuntu runners. Job 1 was still running at the cutoff. Each runner warmed up both compilers once and alternated their order across four rounds. Peak RSS is the largest single compiler process in a round.
+
+The median per-round tsgo/tsrs time ratio was **3.30×**. Both loaded the same files and reported the same four errors in `apps/web` and `scripts`. Across the other 42 projects the ratio was 3.33×.
+
+[CI results (December 15, 2026)](https://github.com/chenjiahan/t3code-rstest/actions/runs/49472939805) · [Workflow](./.github/workflows/typecheck-benchmark.yml) · [Benchmark script](./.github/scripts/typecheck-benchmark.py)
+
+---
+
 <p align="center">
   <a href="https://t3.codes">
     <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
