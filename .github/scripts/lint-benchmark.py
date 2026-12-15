@@ -110,11 +110,16 @@ def run(key, warmup=False):
             seen = set()
             while proc.poll() is None:
                 total = 0
-                for row in output("ps", "-axo", "pgid=,rss=,comm=").splitlines():
-                    pgid, size, name = row.split(None, 2)
+                for row in output("ps", "-axo", "pgid=,pid=,rss=,comm=").splitlines():
+                    pgid, pid, size, name = row.split(None, 3)
                     if int(pgid) == proc.pid:
                         total += int(size)
-                        seen.add(Path(name).name)
+                        # Linux comm can be "exe" after a binary re-executes via /proc/self/exe.
+                        try:
+                            executable = Path(f"/proc/{pid}/exe").readlink()
+                        except FileNotFoundError:
+                            executable = Path(name)
+                        seen.add(executable.name)
                 peak = max(peak, total)
                 time.sleep(0.1)
             rss[key] = round(peak / 1024)
