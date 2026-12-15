@@ -1,0 +1,60 @@
+name: tsgo vs tsrs
+
+on:
+  push:
+    branches: [chenjiahan/bench-tsgo-tsrs]
+    paths:
+      - .github/workflows/typecheck-benchmark.yml
+      - .github/scripts/typecheck-benchmark.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install compilers outside the workspace
+        run: |
+          mkdir "$RUNNER_TEMP/checkers"
+          cd "$RUNNER_TEMP/checkers"
+          echo '{"name":"typecheck-benchmark","private":true}' > package.json
+          npm install --ignore-scripts --save-exact --no-audit --no-fund typescript@7.1.1-rc tsrs@7.1.0-rc.4
+      - name: Compare full type checks
+        env:
+          TRIAL: ${{ matrix.trial }}
+        run: |
+          lscpu
+          free -h
+          grep -E '^pswp(in|out) ' /proc/vmstat
+          python3 -u .github/scripts/typecheck-benchmark.py
+          grep -E '^pswp(in|out) ' /proc/vmstat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: typecheck-benchmark-${{ matrix.trial }}
+          path: |
+            ${{ runner.temp }}/checkers/package*.json
+            ${{ runner.temp }}/results
