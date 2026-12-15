@@ -16,6 +16,8 @@ bins = tools / "node_modules/.bin"
 results = temp / "results"
 results.mkdir(exist_ok=True)
 versions = json.loads((tools / "package.json").read_text())["dependencies"]
+go_memory = os.getenv("GOMEMLIMIT", "default")
+print("GOMEMLIMIT:", go_memory)
 
 
 def output(*args, cwd=None):
@@ -108,6 +110,8 @@ def run(key, warmup=False):
             # Verify the selected backend and sample the entire process group outside timed runs.
             peak = 0
             seen = set()
+            next_sample = 15
+            print(f"Warming up {key}")
             while proc.poll() is None:
                 total = 0
                 for row in output("ps", "-axo", "pgid=,pid=,rss=,comm=").splitlines():
@@ -121,6 +125,12 @@ def run(key, warmup=False):
                             executable = Path(name)
                         seen.add(executable.name)
                 peak = max(peak, total)
+                if time.perf_counter() - start >= next_sample and shutil.which("free"):
+                    print(
+                        f"{key} at {next_sample}s: {round(total / 1024)} MiB RSS, peak {round(peak / 1024)} MiB"
+                    )
+                    print(output("free", "-m"))
+                    next_sample += 15
                 time.sleep(0.1)
             rss[key] = round(peak / 1024)
             processes[key] = sorted(seen)
@@ -187,6 +197,7 @@ for name in rules:
 
 report = {
     "versions": versions,
+    "go_memory": go_memory,
     "files": len(files),
     "rules": len(rules),
     "typed": typed,
@@ -198,7 +209,7 @@ report = {
 }
 (results / "benchmark.json").write_text(json.dumps(report, indent=2))
 summary = [
-    f"### Trial {trial} · {len(files)} TS/TSX files · {len(rules)} shared rules",
+    f"### Trial {trial} · GOMEMLIMIT {go_memory} · {len(files)} TS/TSX files · {len(rules)} shared rules",
     ", ".join(f"`{name}@{version}`" for name, version in versions.items()),
     "",
     "| CLI | Median | Wall times (s) | Warmup peak RSS | Diagnostics |",
