@@ -14,6 +14,8 @@ Only 5 of 12 default rounds finished. All three runners received shutdown signal
 
 [CI results (December 15, 2026)](https://github.com/chenjiahan/t3code-rstest/actions/runs/49466823223) · [Workflow](./.github/workflows/lint-benchmark.yml) · [Benchmark script](./.github/scripts/lint-benchmark.py)
 
+The [profiling workflow](./.github/workflows/lint-profile.yml) reuses the locked tools and 7,664 files with default memory settings. It captures Rslint CPU profiles during warmup and separately times both linters with all 88 rules and with the 23 rules marked type-aware by Oxlint removed.
+
 ---
 
 <p align="center">
