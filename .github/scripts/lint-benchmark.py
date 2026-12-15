@@ -16,7 +16,6 @@ bins = tools / "node_modules/.bin"
 results = temp / "results"
 results.mkdir(exist_ok=True)
 versions = json.loads((tools / "package.json").read_text())["dependencies"]
-os.environ["OXLINT_TSGOLINT_PATH"] = str(bins / "tsrs-lint")
 
 
 def output(*args, cwd=None):
@@ -86,31 +85,46 @@ assert active == {
     name.replace("@typescript-eslint/", "typescript/"): value for name, value in rules.items()
 }
 assert sorted(output(*oxlint, "--debug=files", *files).splitlines()) == files
-commands = {"Oxlint + tsrs-lint": [*oxlint, "-f", "json"], "Rslint": rslint}
+commands = {
+    "Oxlint + tsrs-lint": ([*oxlint, "-f", "json"], "tsrs-lint"),
+    "Oxlint + tsgolint": ([*oxlint, "-f", "json"], "tsgolint"),
+    "Rslint": (rslint, None),
+}
 times = {key: [] for key in commands}
 rss = {}
 counts = {}
+processes = {}
 
 
 def run(key, warmup=False):
-    cmd = commands[key]
+    cmd, backend = commands[key]
+    env = os.environ.copy()
+    if backend:
+        env["OXLINT_TSGOLINT_PATH"] = str(bins / backend)
     with (temp / "diagnostics").open("w") as log:
         start = time.perf_counter()
-        proc = subprocess.Popen([*cmd, *files], stdout=log, start_new_session=True)
+        proc = subprocess.Popen([*cmd, *files], env=env, stdout=log, start_new_session=True)
         if warmup:
-            # Sample the whole process group, including the tsrs-lint child, outside timed runs.
+            # Verify the selected backend and sample the entire process group outside timed runs.
             peak = 0
+            seen = set()
             while proc.poll() is None:
-                rows = output("ps", "-axo", "pgid=,rss=").splitlines()
-                peak = max(peak, sum(int(r) for p, r in map(str.split, rows) if int(p) == proc.pid))
+                total = 0
+                for row in output("ps", "-axo", "pgid=,rss=,comm=").splitlines():
+                    pgid, size, name = row.split(None, 2)
+                    if int(pgid) == proc.pid:
+                        total += int(size)
+                        seen.add(Path(name).name)
+                peak = max(peak, total)
                 time.sleep(0.1)
             rss[key] = round(peak / 1024)
+            processes[key] = sorted(seen)
         code = proc.wait()
         elapsed = time.perf_counter() - start
     log = (temp / "diagnostics").read_text()
     if code:
         raise RuntimeError(f"{key} exited with {code}: {log[:500]}")
-    if cmd == rslint:
+    if not backend:
         reports = Counter(json.loads(line)["ruleName"] for line in log.splitlines())
     else:
         data = json.loads(log)
@@ -124,6 +138,10 @@ def run(key, warmup=False):
         )
     assert reports["@typescript-eslint/no-floating-promises"] > 0
     if warmup:
+        print(f"{key} processes: {processes[key]}")
+        if backend:
+            # The tsrs-lint launcher executes the tsrs binary with --lint.
+            assert backend.removesuffix("-lint") in processes[key], processes[key]
         counts[key] = reports
         print(f"{key} warmup: {sum(reports.values())} diagnostics, peak RSS ~{rss[key]} MiB")
     else:
@@ -132,11 +150,15 @@ def run(key, warmup=False):
 
 
 trial = int(os.environ["TRIAL"])
-order = list(commands) if trial % 2 else list(reversed(commands))
+keys = list(commands)
+order = keys[trial - 1 :] + keys[: trial - 1]
 for key in order:
     run(key, warmup=True)
-for i in range(4):
-    for key in order if i % 2 == 0 else reversed(order):
+# Rotate the starting CLI across runners and reverse each order for its paired round.
+rotated = order[1:] + order[:1]
+rounds = [order, order[::-1], rotated, rotated[::-1]]
+for sequence in rounds:
+    for key in sequence:
         run(key)
 
 # Check per-rule file coverage separately so profiling cannot affect the measurements.
@@ -155,15 +177,16 @@ coverage = {
 assert coverage == dict.fromkeys(rules, len(files)), profile
 
 for name in rules:
-    totals = [counts[key][name] for key in commands]
-    if totals[0] != totals[1]:
-        print(f"{name}: Oxlint {totals[0]}, Rslint {totals[1]}")
+    if len({counts[key][name] for key in commands}) > 1:
+        print(f"{name}: " + ", ".join(f"{key} {counts[key][name]}" for key in commands))
 
 report = {
     "versions": versions,
     "files": len(files),
     "rules": len(rules),
     "typed": typed,
+    "rounds": rounds,
+    "processes": processes,
     "seconds": times,
     "peak_mib": rss,
     "diagnostics": counts,
