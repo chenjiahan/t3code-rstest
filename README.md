@@ -1,3 +1,21 @@
+## Type-aware lint benchmark
+
+This branch compares Oxlint's two type-aware backends with Rslint on 7,664 TS/TSX files in T3 Code. All three used the same 88 rules with default options on 4-vCPU Ubuntu 24.04 runners.
+
+Times are medians across rounds that all three tools completed. Peak RSS is the median of three warmup measurements per tool.
+
+| Linter                                      |   Default (5 rounds) | `GOMEMLIMIT=11GiB` (12 rounds) |
+| ------------------------------------------- | -------------------: | -----------------------------: |
+| Oxlint 1.98.0 + tsrs-lint (tsrs 7.1.0-rc.4) |   15.65 s / 2.24 GiB |             12.07 s / 2.23 GiB |
+| Rslint 0.11.1                               |   64.27 s / 6.57 GiB |             49.04 s / 5.84 GiB |
+| Oxlint 1.98.0 + tsgolint 7.0.2009           | 127.24 s / 13.73 GiB |           109.34 s / 11.58 GiB |
+
+Only 5 of 12 default rounds finished. All three runners received shutdown signals while running tsgolint. The logs don't show why. The two groups ran on different CPU models.
+
+[CI results (December 15, 2026)](https://github.com/chenjiahan/t3code-rstest/actions/runs/49466823223) · [Workflow](./.github/workflows/lint-benchmark.yml) · [Benchmark script](./.github/scripts/lint-benchmark.py)
+
+---
+
 <p align="center">
   <a href="https://t3.codes">
     <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
