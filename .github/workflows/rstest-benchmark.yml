@@ -1,8 +1,8 @@
-name: Rstest beta.2 vs main
+name: Rstest Web source map experiment
 
 on:
   push:
-    branches: [chenjiahan/ci-rstest-beta2-main]
+    branches: [chenjiahan/diagnose-web-rstest]
     paths:
       - .github/workflows/rstest-benchmark.yml
       - .github/scripts/rstest-benchmark.*
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workspace: [web, client-runtime, shared, provider-core]
+        lane: [0, 1, 2, 3]
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       RSTEST_NO_AGENT: "1"
@@ -50,12 +50,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Compare on the same runner
         env:
-          SCOPE: ${{ matrix.workspace }}
-        run: python3 -u t3code/.github/scripts/rstest-benchmark.py "$SCOPE"
+          LANE: ${{ matrix.lane }}
+        run: python3 -u t3code/.github/scripts/rstest-benchmark.py web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: rstest-${{ matrix.workspace }}
+          name: web-${{ matrix.lane }}
           path: results
           if-no-files-found: ignore
           retention-days: 14

@@ -46,7 +46,43 @@ def sample(group):
     return total, host
 
 
+# Only edit the disposable Rstest build on the runner. Restore the same
+# original bytes before each comparison. Fail on unexpected bundler output.
+dist = ROOT / "rstest/packages/core/dist"
+sources = {file: file.read_text() for file in dist.glob("*.js")}
+VERSIONS["text"] = VERSIONS["main"]
+VERSIONS["raw"] = VERSIONS["main"]
+
+
+def select_variant(key):
+    files = dict(sources)
+
+    def change(before, after, count=1):
+        assert sum(s.count(before) for s in files.values()) == count, before
+        for path, s in files.items():
+            if before in s:
+                files[path] = s.replace(before, after)
+
+    if key == "text":
+        # Pre-2313 path: cache bytes from the output FS, send UTF-8 strings.
+        change("getCompressedSourceMaps && supportsBinaryWorkerIPC(workerKind) ? getCompressedSourceMaps : getSourceMaps",
+               "getSourceMaps")
+        change("inlineSourceMap ? await readFile(sourceMapPath) : await readRawFile(sourceMapPath)",
+               "await readFile(sourceMapPath)")
+    elif key == "raw":
+        # Retain the binary transport, but remove compression and inflation.
+        change("return compressSourceMap(await readRawFile(sourceMapPath));",
+               "return await readRawFile(sourceMapPath);")
+        change("null : compressSourceMap(inlineMap);", "null : Buffer.from(inlineMap);")
+        change("inflateRawSync(content).toString('utf8')", "content.toString('utf8')", 2)
+
+    for path, s in files.items():
+        if path.read_text() != s:
+            path.write_text(s)
+
+
 def measure(version, iteration):
+    select_variant(version)
     cli, expected = VERSIONS[version]
     output = OUT / f"{version}-{iteration}.json"
     cmd = ["node", str(cli), "run", "-c", str(CONFIG), "--pool", "forks", "--pool.maxWorkers", "4"]
@@ -86,6 +122,8 @@ def measure(version, iteration):
     signature = hashlib.sha256(json.dumps([files, cases]).encode()).hexdigest()
     assert peak > host_peak > 0
     return dict(scope=SCOPE, runner=version, iteration=iteration, **report["summary"],
+                load_ms=sum(f["loadDuration"] for f in report["files"]),
+                run_ms=sum(f["duration"] for f in report["files"]),
                 wall_s=round(elapsed, 4), cpu_s=round(usage.ru_utime + usage.ru_stime, 4),
                 peak_mib=peak, avg_mib=round(integral / elapsed, 3), host_mib=host_peak,
                 children_mib=children_peak, samples=count, signature=signature,
@@ -97,8 +135,12 @@ print(next(line.strip() for line in open("/proc/cpuinfo") if line.startswith("mo
 print(next(line.strip() for line in open("/proc/meminfo") if line.startswith("MemTotal")))
 subprocess.run(["node", "-v"], check=True)
 rows = []
-for i in range(5):
-    for key in (["beta", "main"] if i % 2 == 0 else ["main", "beta"]):
+# Balance position across hosts and reverse the order within each host.
+lane = int(os.environ["LANE"])
+variants = list(VERSIONS)
+order = [variants[(lane + i) % 4] for i in (0, 1, 3, 2)]
+for i, keys in enumerate([["main"], order, order[::-1]]):
+    for key in keys:
         row = measure(key, i)
         print("MEASUREMENT", json.dumps(row))
         rows.append(row)
@@ -107,12 +149,10 @@ for i in range(5):
 
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
     print(f"### {SCOPE} · {FILES} files · {CASES} tests", file=summary)
-    print("Four paired runs after one warm-up each, 4 forks. Medians, lower is better.", file=summary)
-    print("\n| Metric | beta.2 | main (584b6c3a) | Change |", file=summary)
-    print("| --- | ---: | ---: | ---: |", file=summary)
-    for metric in ["wall_s", "cpu_s", "peak_mib", "avg_mib", "host_mib", "children_mib", "build_ms", "tests_ms"]:
-        a, b = [statistics.median(r[metric] for r in rows if r["iteration"] and r["runner"] == k)
-                for k in VERSIONS]
-        line = f"| {metric} | {a:.3f} | {b:.3f} | {(b/a-1):+.2%} |"
-        print(line)
-        print(line, file=summary)
+    print("One warm-up, then two counterbalanced rounds. Each workspace runs 365 files.", file=summary)
+    print("\n| Metric | beta.2 | main | text | raw |", file=summary)
+    print("| --- | ---: | ---: | ---: | ---: |", file=summary)
+    for metric in ["tests_ms", "cpu_s", "peak_mib", "avg_mib", "load_ms", "run_ms"]:
+        values = [statistics.median(r[metric] for r in rows if r["iteration"] and r["runner"] == k)
+                  for k in VERSIONS]
+        print("| " + metric + " | " + " | ".join(f"{v:.3f}" for v in values) + " |", file=summary)
